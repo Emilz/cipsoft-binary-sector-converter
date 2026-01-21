@@ -1,24 +1,11 @@
 #include "sector.h"
 #include "readstream.h"
 #include "writescriptfile.h"
+#include "conversionlist.h"
 
 #include <format>
+#include <iostream>
 
-Sector FromBinaryFile(TReadStream& stream, uint16_t sectorX, uint16_t sectorY, uint8_t sectorZ) {
-    Sector sector(sectorX, sectorY, sectorZ);
-   
-    uint8_t unknownByte = stream.readByte(); // unknown byte
-
-    for (int x = 0; x < TILES_X; ++x) {
-        for (int y = 0; y < TILES_Y; ++y) {
-            uint8_t tileFlags = stream.readByte();
-            auto& tile = sector.at(x, y);
-            tile.flags |= tileFlags;
-        }
-    }
-
-    return sector;
-}
 
 std::string generateFilename(const Sector& sector) {
     return std::format("{:04}", sector.sectorX) + "-" + std::format("{:04}", sector.sectorY) + "-" + std::format("{:02}", sector.sectorZ) + ".sec";
@@ -43,6 +30,46 @@ void parseFilename(const std::string& filename, uint16_t& sectorX, uint16_t& sec
 std::string generateSectorDescription(const Sector& sector)
 {
     return std::to_string(sector.sectorX) + "/" + std::to_string(sector.sectorY) + "/" + std::to_string(sector.sectorZ);
+}
+
+Sector FromBinaryFile(TReadStream& stream, ConversionList& converisonList, uint16_t sectorX, uint16_t sectorY, uint8_t sectorZ) {
+    static const uint8_t TILE_DELIMITER_BYTE = 0xFF;
+    
+    Sector sector(sectorX, sectorY, sectorZ);
+
+    uint8_t unknownByte = stream.readByte(); // unknown byte
+
+    for (int x = 0; x < TILES_X; ++x) {
+        for (int y = 0; y < TILES_Y; ++y) {
+            uint8_t tileFlags = stream.readByte();
+            auto& tile = sector.at(x, y);
+            tile.flags |= tileFlags;
+        }
+    }
+
+    for (int x = 0; x < TILES_X; ++x) {
+        for (int y = 0; y < TILES_Y; ++y) {
+
+            uint8_t byte = 0;
+
+            while (byte != TILE_DELIMITER_BYTE) {
+                auto& tile = sector.at(x, y);
+
+                byte = stream.readByte();
+                uint8_t group = byte; // previous byte read
+                uint8_t number = stream.readByte();
+                int typeID = converisonList.getTypeID(group, number);
+
+                if (typeID == -1) {
+                    throw std::runtime_error("Unknown typeID for group " + std::to_string(group) + " number " + std::to_string(number));
+                }
+
+                std::cout << "Tile (" << x << "," << y << ") - " << " typeID " << typeID << "\n";
+            }
+        }
+    }
+
+    return sector;
 }
 
 void GenerateScriptFile(Sector& sector, const std::string filename) {

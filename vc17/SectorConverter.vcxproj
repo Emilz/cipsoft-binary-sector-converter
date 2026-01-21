@@ -19,6 +19,7 @@
     </ProjectConfiguration>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="..\src\conversionlist.cpp" />
     <ClCompile Include="..\src\main.cpp" />
     <ClCompile Include="..\src\readbinaryfile .cpp" />
     <ClCompile Include="..\src\readstream.cpp" />
@@ -26,6 +27,7 @@
     <ClCompile Include="..\src\sector.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="..\src\conversionlist.h" />
     <ClInclude Include="..\src\readbinaryfile.h" />
     <ClInclude Include="..\src\readstream.h" />
     <ClInclude Include="..\src\pch.h" />

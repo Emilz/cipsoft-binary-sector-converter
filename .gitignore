@@ -179,3 +179,7 @@ pip-log.txt
 
 # Notepad++ backups
 *.bak
+
+*.lst
+
+*.sec

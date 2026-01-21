@@ -2,7 +2,7 @@
 //
 
 #include "readbinaryfile.h"
-#include "writescriptfile.h"
+#include "conversionlist.h"
 #include "sector.h"
 
 #include <iostream>
@@ -13,8 +13,11 @@ int main() {
     try {
         std::filesystem::path currentPath = std::filesystem::current_path();
 
+        ConversionList conversionList(currentPath.string() + "\\dat\\conversion.lst");
+
         //const std::string sampleFilename = "3ed3e56.sec";
-        const std::string sampleFilename = "3e63df6.sec";
+        //const std::string sampleFilename = "3e63df6.sec";
+        const std::string sampleFilename = "40d3e36.sec";
 
         TReadBinaryFile f;
         f.open(currentPath.string() + "\\" + sampleFilename);
@@ -24,7 +27,7 @@ int main() {
         uint8_t sectorZ = 0;
         parseFilename(sampleFilename, sectorX, sectorY, sectorZ);
 
-        Sector sector = FromBinaryFile(f, sectorX, sectorY, sectorZ);
+        Sector sector = FromBinaryFile(f, conversionList, sectorX, sectorY, sectorZ);
         const std::string outputFilename = currentPath.string() + "\\" + generateFilename(sector);
 
         GenerateScriptFile(sector, outputFilename);
