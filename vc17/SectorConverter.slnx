@@ -1,0 +1,7 @@
+<Solution>
+  <Configurations>
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Project Path="SectorConverter.vcxproj" Id="8fac8795-1e8f-48d5-b478-386bebae41ec" />
+</Solution>

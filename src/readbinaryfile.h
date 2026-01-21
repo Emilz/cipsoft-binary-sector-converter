@@ -1,0 +1,29 @@
+#ifndef READBINARY_FILE_H
+#define READBINARY_FILE_H
+
+#include "readstream.h"
+
+
+class TReadBinaryFile : public TReadStream {
+public:
+	TReadBinaryFile() = default;
+	void open(const std::string& fileNamePath);
+	void close();
+	void error(const std::string& text);
+	int getPosition();
+	int getSize();
+	void seek(int Offset);
+
+	uint8_t readByte() override;
+	void readBytes(uint8_t* Buffer, int Count) override;
+	bool eof() override;
+	void skip(int Count) override;
+
+	virtual ~TReadBinaryFile();
+
+	std::fstream file;
+	std::string fileNamePath;
+	int fileSize;
+};
+
+#endif
