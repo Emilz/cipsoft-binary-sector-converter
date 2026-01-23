@@ -3,6 +3,7 @@
 
 #include "pch.h"
 #include "readstream.h"
+#include "readbinaryfile.h"
 #include "conversionlist.h"
 
 static constexpr int TILES_X = 32;
@@ -89,10 +90,11 @@ private:
 	std::vector<Tile> tiles;
 };
 
-void parseFilename(const std::string& filename, uint16_t& sectorX, uint16_t& sectorY, uint8_t& sectorZ);
+bool parseFilename(const std::string& filename, uint16_t& sectorX, uint16_t& sectorY, uint8_t& sectorZ);
+bool parseCustomFilename(const std::string& filename, uint16_t& sectorX, uint16_t& sectorY, uint8_t& sectorZ);
 std::string generateFilename(const Sector& sector);
 
-Sector FromBinaryFile(TReadStream& stream, ConversionList& converisonList, uint16_t sectorX, uint16_t sectorY, uint8_t sectorZ);
+Sector FromBinaryFile(TReadBinaryFile& stream, ConversionList& converisonList, uint16_t sectorX, uint16_t sectorY, uint8_t sectorZ);
 void GenerateScriptFile(Sector& sector, const std::string filename);
 
 static const char InstanceAttributeNames[18][30] = {

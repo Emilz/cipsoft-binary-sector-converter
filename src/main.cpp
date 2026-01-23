@@ -17,7 +17,9 @@ int main() {
 
         //const std::string sampleFilename = "3ed3e56.sec";
         //const std::string sampleFilename = "3e63df6.sec";
-        const std::string sampleFilename = "40d3e36.sec";
+        //const std::string sampleFilename = "40d3e36.sec";
+        //const std::string sampleFilename = "3ef3ee7.sec";
+        const std::string sampleFilename = "1037-995-4_binCA.sec";
 
         TReadBinaryFile f;
         f.open(currentPath.string() + "\\" + sampleFilename);
@@ -25,7 +27,10 @@ int main() {
         uint16_t sectorX = 0;
         uint16_t sectorY = 0;
         uint8_t sectorZ = 0;
-        parseFilename(sampleFilename, sectorX, sectorY, sectorZ);
+        if (!parseFilename(sampleFilename, sectorX, sectorY, sectorZ)) {
+            parseCustomFilename(sampleFilename, sectorX, sectorY, sectorZ);
+        }
+    
 
         Sector sector = FromBinaryFile(f, conversionList, sectorX, sectorY, sectorZ);
         const std::string outputFilename = currentPath.string() + "\\" + generateFilename(sector);
