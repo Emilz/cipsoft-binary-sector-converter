@@ -65,13 +65,15 @@ std::string generateSectorDescription(const Sector& sector)
 }
 
 Sector FromBinaryFile(TReadBinaryFile& stream, ConversionList& converisonList, uint16_t sectorX, uint16_t sectorY, uint8_t sectorZ) {
+    static const uint8_t SKIP_TILES_BYTE = 0xFE;
     static const uint8_t TILE_DELIMITER_BYTE = 0xFF;
     
     Sector sector(sectorX, sectorY, sectorZ);
 
-    // esse byte parece indicar quais flags estao presentes nos tiles
+    // this byte looks to have the value of the flags that will be present on the tile header
     uint8_t unknownByte = stream.readByte(); // unknown byte
 
+    // TODO: still to check if the loop is X and Y or Y and X
     for (int x = 0; x < TILES_X; ++x) {
         for (int y = 0; y < TILES_Y; ++y) {
             uint8_t tileFlags = stream.readByte();
@@ -88,32 +90,30 @@ Sector FromBinaryFile(TReadBinaryFile& stream, ConversionList& converisonList, u
             while (!stream.eof()) {
 
                 if (skipCount > 0) {
-                    std::cout << "Skipping tile (" << x << "," << y << ") filePos:" << std::hex << static_cast<int>(stream.getPosition()) << std::dec << "\n";
+                    std::cout << "Skipping tile (" << x << "," << y << ") filePos:" << std::hex << static_cast<int>(stream.getPosition() -1) << std::dec << "\n";
                     --skipCount;
                     break;
                 }
 
                 uint8_t group = stream.readByte();
-                if (group == 0xFE) {
-                    std::cout << "Skip byte 0xFE in tile (" << x << "," << y << ") filePos:" << std::hex << static_cast<int>(stream.getPosition()) << std::dec << "\n";
-                    uint8_t skipX = stream.readByte(); // Special case: skip this byte and continue reading the next group byte
+                if (group == SKIP_TILES_BYTE) {
+                    std::cout << "Skip byte in tile (" << x << "," << y << ") filePos:" << std::hex << static_cast<int>(stream.getPosition() -1) << std::dec << "\n";
 
-                    skipCount = skipX;
+                    // read the amount of tiles to skip, the max value is 0xFE (as 0XFF is a reserved byte for tile-delimiter
+                    skipCount = static_cast<int>(stream.readByte());
                     break;
                 }
 
-
-
                 //std::cout << "Read group byte: 0x" << std::hex << static_cast<int>(group) << std::dec << "\n";
                 if (group == TILE_DELIMITER_BYTE) {
-                    std::cout << "End of tile (" << x << "," << y << ") filePos:" << std::hex << static_cast<int>(stream.getPosition()) << std::dec << "\n";
+                    //std::cout << "End of tile (" << x << "," << y << ") filePos:" << std::hex << static_cast<int>(stream.getPosition()-1) << std::dec << "\n";
                     break;
                 }
 
                 
 
                 uint8_t number = stream.readByte();
-                std::cout << "Read number byte: 0x" << std::hex << static_cast<int>(number) << std::dec << "\n";
+                //std::cout << "Read number byte: 0x" << std::hex << static_cast<int>(number) << std::dec << "\n";
                 int typeID = converisonList.getTypeID(group, number);
            
                 if (typeID == -1) {
@@ -128,7 +128,7 @@ Sector FromBinaryFile(TReadBinaryFile& stream, ConversionList& converisonList, u
                 auto& tile = sector.at(x, y);
                 tile.contents.push_back(TileContent{ static_cast<uint16_t>(typeID), ContentKind::CONTENT, 0, "" });
 
-                std::cout << "Tile (" << x << "," << y << ") - " << " typeID " << typeID << std::hex << " filePos:" << static_cast<int>(stream.getPosition()) << std::dec << "\n";
+                std::cout << "Tile (" << x << "," << y << ") - " << " typeID " << typeID << std::hex << " filePos:" << static_cast<int>(stream.getPosition()-1) << std::dec << "\n";
             }
             
         }
