@@ -1,5 +1,6 @@
 #include "sector.h"
 #include "readstream.h"
+#include "readbinaryfile.h"
 #include "writescriptfile.h"
 #include "conversionlist.h"
 
@@ -63,11 +64,12 @@ std::string generateSectorDescription(const Sector& sector)
     return std::to_string(sector.sectorX) + "/" + std::to_string(sector.sectorY) + "/" + std::to_string(sector.sectorZ);
 }
 
-Sector FromBinaryFile(TReadStream& stream, ConversionList& converisonList, uint16_t sectorX, uint16_t sectorY, uint8_t sectorZ) {
+Sector FromBinaryFile(TReadBinaryFile& stream, ConversionList& converisonList, uint16_t sectorX, uint16_t sectorY, uint8_t sectorZ) {
     static const uint8_t TILE_DELIMITER_BYTE = 0xFF;
     
     Sector sector(sectorX, sectorY, sectorZ);
 
+    // esse byte parece indicar quais flags estao presentes nos tiles
     uint8_t unknownByte = stream.readByte(); // unknown byte
 
     for (int x = 0; x < TILES_X; ++x) {
@@ -78,25 +80,57 @@ Sector FromBinaryFile(TReadStream& stream, ConversionList& converisonList, uint1
         }
     }
 
-    for (int x = 0; x < TILES_X; ++x) {
-        for (int y = 0; y < TILES_Y; ++y) {
+    int skipCount = 0;
 
-            uint8_t byte = 0;
+    for (int y = 0; y < TILES_Y; ++y) {
+        for (int x = 0; x < TILES_X; ++x) {
 
-            while (byte != TILE_DELIMITER_BYTE) {
-                auto& tile = sector.at(x, y);
+            while (!stream.eof()) {
 
-                byte = stream.readByte();
-                uint8_t group = byte; // previous byte read
+                if (skipCount > 0) {
+                    std::cout << "Skipping tile (" << x << "," << y << ") filePos:" << std::hex << static_cast<int>(stream.getPosition()) << std::dec << "\n";
+                    --skipCount;
+                    break;
+                }
+
+                uint8_t group = stream.readByte();
+                if (group == 0xFE) {
+                    std::cout << "Skip byte 0xFE in tile (" << x << "," << y << ") filePos:" << std::hex << static_cast<int>(stream.getPosition()) << std::dec << "\n";
+                    uint8_t skipX = stream.readByte(); // Special case: skip this byte and continue reading the next group byte
+
+                    skipCount = skipX;
+                    break;
+                }
+
+
+
+                //std::cout << "Read group byte: 0x" << std::hex << static_cast<int>(group) << std::dec << "\n";
+                if (group == TILE_DELIMITER_BYTE) {
+                    std::cout << "End of tile (" << x << "," << y << ") filePos:" << std::hex << static_cast<int>(stream.getPosition()) << std::dec << "\n";
+                    break;
+                }
+
+                
+
                 uint8_t number = stream.readByte();
+                std::cout << "Read number byte: 0x" << std::hex << static_cast<int>(number) << std::dec << "\n";
                 int typeID = converisonList.getTypeID(group, number);
-
+           
                 if (typeID == -1) {
                     throw std::runtime_error("Unknown typeID for group " + std::to_string(group) + " number " + std::to_string(number));
                 }
 
-                std::cout << "Tile (" << x << "," << y << ") - " << " typeID " << typeID << "\n";
+
+                for (int i = 0; i < 8; ++i) {
+                    stream.readByte(); // skip 8 bytes attributes
+                }
+
+                auto& tile = sector.at(x, y);
+                tile.contents.push_back(TileContent{ static_cast<uint16_t>(typeID), ContentKind::CONTENT, 0, "" });
+
+                std::cout << "Tile (" << x << "," << y << ") - " << " typeID " << typeID << std::hex << " filePos:" << static_cast<int>(stream.getPosition()) << std::dec << "\n";
             }
+            
         }
     }
 
@@ -117,12 +151,11 @@ void GenerateScriptFile(Sector& sector, const std::string filename) {
         for (int y = 0; y < TILES_Y; ++y) {
             auto& tile = sector.at(x, y);
 
-            const uint8_t tileCoordinates[2] = {tile.x, tile.y};
-            scriptFile.writeBytesequence(tileCoordinates, 2);
-            scriptFile.writeText(": ");
-
             bool firstFlag = true;
-            if (tile.flags != TILE_FLAG_NONE) {
+            if (tile.flags != TILE_FLAG_NONE && !tile.contents.empty()) {
+                const uint8_t tileCoordinates[2] = { tile.x, tile.y };
+                scriptFile.writeBytesequence(tileCoordinates, 2);
+                scriptFile.writeText(": ");
 
                 if (tile.flags & TILE_FLAG_REFRESH) {
                     if (!firstFlag) {
@@ -151,9 +184,23 @@ void GenerateScriptFile(Sector& sector, const std::string filename) {
                     firstFlag = false;
                 }
                 
+                if (!firstFlag) {
+                    scriptFile.writeText(", ");
+                }
+
+                scriptFile.writeText("Content={");
+                for (size_t i = 0; i < tile.contents.size(); ++i) {
+                    const auto& content = tile.contents[i];
+                    scriptFile.writeNumber(content.typeID);
+                    if (i < tile.contents.size() - 1) {
+                        scriptFile.writeText(", ");
+                    }
+                }
+                scriptFile.writeText("}");
+
+                scriptFile.writeLn();
             }
-            
-            scriptFile.writeLn();
+
         }
     }
 
