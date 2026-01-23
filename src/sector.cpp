@@ -152,7 +152,7 @@ void GenerateScriptFile(Sector& sector, const std::string filename) {
             auto& tile = sector.at(x, y);
 
             bool firstFlag = true;
-            if (tile.flags != TILE_FLAG_NONE && !tile.contents.empty()) {
+            if (!tile.contents.empty()) {
                 const uint8_t tileCoordinates[2] = { tile.x, tile.y };
                 scriptFile.writeBytesequence(tileCoordinates, 2);
                 scriptFile.writeText(": ");
