@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup Label="ProjectConfigurations">
     <ProjectConfiguration Include="Debug|Win32">
@@ -24,6 +24,7 @@
     <ClCompile Include="..\src\readbinaryfile .cpp" />
     <ClCompile Include="..\src\readscriptfile.cpp" />
     <ClCompile Include="..\src\readstream.cpp" />
+    <ClCompile Include="..\src\stringutils.cpp" />
     <ClCompile Include="..\src\writescriptfile.cpp" />
     <ClCompile Include="..\src\sector.cpp" />
   </ItemGroup>
@@ -34,6 +35,7 @@
     <ClInclude Include="..\src\readstream.h" />
     <ClInclude Include="..\src\pch.h" />
     <ClInclude Include="..\src\sector.h" />
+    <ClInclude Include="..\src\stringutils.h" />
     <ClInclude Include="..\src\writescriptfile.h" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
