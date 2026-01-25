@@ -16,6 +16,7 @@ public:
 	void seek(int Offset);
 
 	uint8_t readByte() override;
+	void unreadByte();
 	void readBytes(uint8_t* Buffer, int Count) override;
 	bool eof() override;
 	void skip(int Count) override;

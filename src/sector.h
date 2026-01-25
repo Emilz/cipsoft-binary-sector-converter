@@ -76,6 +76,8 @@ bool parseCustomFilename(const std::string& filename, uint16_t& sectorX, uint16_
 std::string generateFilename(const Sector& sector);
 
 Sector FromBinaryFile(TReadBinaryFile& stream, ConversionList& converisonList, Objects& objects, uint16_t sectorX, uint16_t sectorY, uint8_t sectorZ);
+void ReadTileContents(TReadBinaryFile& stream, Tile& tile, const Objects& objects, const ConversionList& conversionList);
+
 void GenerateScriptFile(Sector& sector, const std::string filename);
 
 static const char InstanceAttributeNames[18][30] = {

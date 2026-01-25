@@ -89,6 +89,10 @@ uint8_t TReadBinaryFile::readByte() {
 	return byte;
 }
 
+void TReadBinaryFile::unreadByte() {
+    this->file.unget();
+}
+
 void TReadBinaryFile::readBytes(uint8_t* buffer, int count) {
 	this->file.read(reinterpret_cast<char*>(buffer), count);
 

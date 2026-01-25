@@ -91,86 +91,235 @@ Sector FromBinaryFile(TReadBinaryFile& stream, ConversionList& converisonList, O
             while (!stream.eof()) {
 
                 if (skipCount > 0) {
-                    std::cout << "Skipping tile (" << x << "," << y << ") filePos:" << std::hex << static_cast<int>(stream.getPosition() - 1) << std::dec << "\n";
+                    //std::cout << "Skipping tile (" << x << "," << y << ") filePos:" << std::hex << static_cast<int>(stream.getPosition() - 1) << std::dec << "\n";
                     --skipCount;
                     break;
                 }
 
                 uint8_t group = stream.readByte();
                 if (group == SKIP_TILES_BYTE) {
-                    std::cout << "Skip byte in tile (" << x << "," << y << ") filePos:" << std::hex << static_cast<int>(stream.getPosition() - 1) << std::dec << "\n";
+                    //std::cout << "Skip byte in tile (" << x << "," << y << ") filePos:" << std::hex << static_cast<int>(stream.getPosition() - 1) << std::dec << "\n";
 
                     // read the amount of tiles to skip, the max value is 0xFE (as 0XFF is a reserved byte for tile-delimiter
                     skipCount = static_cast<int>(stream.readByte());
                     break;
                 }
 
-                //std::cout << "Read group byte: 0x" << std::hex << static_cast<int>(group) << std::dec << "\n";
                 if (group == TILE_DELIMITER_BYTE) {
-                    //std::cout << "End of tile (" << x << "," << y << ") filePos:" << std::hex << static_cast<int>(stream.getPosition()-1) << std::dec << "\n";
+                    // no contents for this tile
                     break;
                 }
 
-
-
-                uint8_t number = stream.readByte();
-                //std::cout << "Read number byte: 0x" << std::hex << static_cast<int>(number) << std::dec << "\n";
-                int typeID = converisonList.getTypeID(group, number);
-
-                if (typeID == -1) {
-                    throw std::runtime_error("Unknown typeID for group " + std::to_string(group) + " number " + std::to_string(number));
-                }
-
-                uint8_t attributes[8];
-                for (int i = 0; i < 8; ++i) {
-                    attributes[i] = stream.readByte(); // skip 8 bytes attributes
-                }
+                stream.unreadByte(); // put back the byte for reading contents
 
                 auto& tile = sector.at(x, y);
-                bool hasWrittenContent = false;
-                const Object& object = objects.getObjectByTypeID(static_cast<uint32_t>(typeID));
-
-                if (object.hasInstanceAttributes()) {
-                    // read instance attributes based on the flags set in the object
-                    for (int i = 0; i < OBJECT_INSTANCE_ATTRIBUTE_COUNT; ++i) {
-                        const ObjectInstanceAttributes instanceAttribute = static_cast<ObjectInstanceAttributes>(i);
-                        const int offset = object.getInstanceAttributeOffset(instanceAttribute);
-                        if (offset == INVALID_INSTANCE_ATTRIBUTE_OFFSET) {
-                            continue;
-                        }
-
-                        // this attribute is present, read its value
-                        switch (instanceAttribute) {
- 
-                        case ObjectInstanceAttributes::TEXTSTRING:
-                        {
-                            std::string text = stream.readCString();
-                            tile.contents.push_back(TileContent{ static_cast<uint16_t>(typeID), ObjectInstanceAttributes::TEXTSTRING, 0, text });
-                            hasWrittenContent = true;
-                            break;
-                        }
-
-                        default:
-                            std::cout << "unknown instance attribute " << static_cast<int>(instanceAttribute) << " for typeID " << typeID << "\n";
-                            break;
-                        }
-                        
-                    }
-                }
-
-                if (!hasWrittenContent) {
-                    // if no special instance attribute was written, ensure at least the typeID is recorded
-                    tile.contents.push_back(TileContent{ static_cast<uint16_t>(typeID), ObjectInstanceAttributes::CONTENT, 0, "" });
-                }
+               
+                std::cout << "About to read contents for tile(" << x << "," << y << ")" << "\n";
+                ReadTileContents(stream, tile, objects, converisonList);
                 
 
-                std::cout << "Tile (" << x << "," << y << ") - " << " typeID " << typeID << std::hex << " filePos:" << static_cast<int>(stream.getPosition()-1) << std::dec << "\n";
+                //std::cout << "Tile (" << x << "," << y << ") - " << " typeID " << typeID << std::hex << " filePos:" << static_cast<int>(stream.getPosition()-1) << std::dec << "\n";
             }
             
         }
     }
 
     return sector;
+}
+
+void ReadTileContents(TReadBinaryFile& stream, Tile& tile, const Objects& objects, const ConversionList& conversionList) {
+    static const uint8_t END_OF_CONTENT_BYTE = 0xFF;
+
+    std::cout << "Reading Tile Contents for tile(" << static_cast<int>(tile.x) << "," << static_cast<int>(tile.y) << ")" << "\n";
+
+    uint8_t firstContentByte = stream.readByte();
+    if (firstContentByte == END_OF_CONTENT_BYTE) {
+        // no contents
+        return;
+    }
+
+    uint8_t group = firstContentByte;
+    uint8_t number = stream.readByte();
+    int typeID = conversionList.getTypeID(group, number);
+
+    if (typeID == INVALID_TYPE_ID) {
+        throw std::runtime_error("Unknown typeID for group " + std::to_string(group) + " number " + std::to_string(number));
+    }
+
+    uint8_t attributes[8];
+    for (int i = 0; i < 8; ++i) {
+        attributes[i] = stream.readByte();
+    }
+
+    const Object& object = objects.getObjectByTypeID(static_cast<uint32_t>(typeID));
+
+    if (!object.hasInstanceAttributes()) {
+        tile.contents.push_back(TileContent{ static_cast<uint16_t>(typeID), ObjectInstanceAttributes::CONTENT, 0, "" });
+        return;
+    }
+
+    for (int i = 0; i < OBJECT_INSTANCE_ATTRIBUTE_COUNT; ++i) {
+        const ObjectInstanceAttributes instanceAttribute = static_cast<ObjectInstanceAttributes>(i);
+        const int offset = object.getInstanceAttributeOffset(instanceAttribute);
+        if (offset == INVALID_INSTANCE_ATTRIBUTE_OFFSET) {
+            continue;
+        }
+
+        switch (instanceAttribute) {
+        case ObjectInstanceAttributes::CONTENT:
+        {
+            uint8_t something = attributes[offset];
+            std::cout << "ObjectInstanceAttribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " has value " << static_cast<int>(something) << "\n";
+            
+            ReadTileContents(stream, tile, objects, conversionList);
+            break;
+        }
+
+        case ObjectInstanceAttributes::CHESTQUESTNUMBER:
+        {
+            uint8_t something = attributes[offset];
+            tile.contents.push_back(TileContent{ static_cast<uint16_t>(typeID), ObjectInstanceAttributes::CHESTQUESTNUMBER, something, "" });
+            std::cout << "ObjectInstanceAttribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " has offset " << static_cast<int>(offset) << " and value " << static_cast<int>(something) << "\n";
+
+            break;
+        }
+
+        case ObjectInstanceAttributes::AMOUNT:
+        {
+            uint8_t something = attributes[offset];
+            std::cout << "ObjectInstanceAttribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " has offset " << static_cast<int>(offset) << " and value " << static_cast<int>(something) << "\n";
+
+            break;
+        }
+
+        case ObjectInstanceAttributes::KEYNUMBER:
+        {
+            uint8_t something = attributes[offset];
+            std::cout << "ObjectInstanceAttribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " has offset " << static_cast<int>(offset) << " and value " << static_cast<int>(something) << "\n";
+
+            break;
+        }
+
+        case ObjectInstanceAttributes::KEYHOLENUMBER:
+        {
+            uint8_t something = attributes[offset];
+            std::cout << "ObjectInstanceAttribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " has offset " << static_cast<int>(offset) << " and value " << static_cast<int>(something) << "\n";
+
+            break;
+        }
+
+        case ObjectInstanceAttributes::DOORLEVEL:
+        {
+            uint8_t something = attributes[offset];
+            std::cout << "ObjectInstanceAttribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " has offset " << static_cast<int>(offset) << " and value " << static_cast<int>(something) << "\n";
+
+            break;
+        }
+
+        case ObjectInstanceAttributes::DOORQUESTNUMBER:
+        {
+            uint8_t something = attributes[offset];
+            std::cout << "ObjectInstanceAttribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " has offset " << static_cast<int>(offset) << " and value " << static_cast<int>(something) << "\n";
+
+            break;
+        }
+
+        case ObjectInstanceAttributes::DOORQUESTVALUE:
+        {
+            uint8_t something = attributes[offset];
+            std::cout << "ObjectInstanceAttribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " has offset " << static_cast<int>(offset) << " and value " << static_cast<int>(something) << "\n";
+
+            break;
+        }
+
+        case ObjectInstanceAttributes::CHARGES:
+        {
+            uint8_t something = attributes[offset];
+            std::cout << "ObjectInstanceAttribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " has offset " << static_cast<int>(offset) << " and value " << static_cast<int>(something) << "\n";
+
+            break;
+        }
+
+        case ObjectInstanceAttributes::TEXTSTRING:
+        {
+            uint8_t something = attributes[offset];
+            std::cout << "ObjectInstanceAttribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " has offset " << static_cast<int>(offset) << " and value " << static_cast<int>(something) << "\n";
+
+            std::string text = stream.readCString();
+            tile.contents.push_back(TileContent{ static_cast<uint16_t>(typeID), ObjectInstanceAttributes::TEXTSTRING, 0, text });
+            break;
+        }
+
+        case ObjectInstanceAttributes::EDITOR:
+        {
+            uint8_t something = attributes[offset];
+            std::cout << "ObjectInstanceAttribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " has offset " << static_cast<int>(offset) << " and value " << static_cast<int>(something) << "\n";
+
+            break;
+        }
+
+        case ObjectInstanceAttributes::CONTAINERLIQUIDTYPE:
+        {
+            uint8_t something = attributes[offset];
+            std::cout << "ObjectInstanceAttribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " has offset " << static_cast<int>(offset) << " and value " << static_cast<int>(something) << "\n";
+
+            break;
+        }
+
+        case ObjectInstanceAttributes::POOLLIQUIDTYPE:
+        {
+            uint8_t something = attributes[offset];
+            std::cout << "ObjectInstanceAttribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " has offset " << static_cast<int>(offset) << " and value " << static_cast<int>(something) << "\n";
+
+            break;
+        }
+
+        case ObjectInstanceAttributes::ABSTELEPORTDESTINATION:
+        {
+            uint8_t something = attributes[offset];
+            std::cout << "ObjectInstanceAttribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " has offset " << static_cast<int>(offset) << " and value " << static_cast<int>(something) << "\n";
+
+            break;
+        }
+
+        case ObjectInstanceAttributes::RESPONSIBLE:
+        {
+            uint8_t something = attributes[offset];
+            std::cout << "ObjectInstanceAttribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " has offset " << static_cast<int>(offset) << " and value " << static_cast<int>(something) << "\n";
+
+            break;
+        }
+
+        case ObjectInstanceAttributes::REMAININGEXPIRETIME:
+        {
+            uint8_t something = attributes[offset];
+            std::cout << "ObjectInstanceAttribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " has offset " << static_cast<int>(offset) << " and value " << static_cast<int>(something) << "\n";
+
+            break;
+        }
+
+        case ObjectInstanceAttributes::SAVEDEXPIRETIME:
+        {
+            uint8_t something = attributes[offset];
+            std::cout << "ObjectInstanceAttribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " has offset " << static_cast<int>(offset) << " and value " << static_cast<int>(something) << "\n";
+
+            break;
+        }
+
+        case ObjectInstanceAttributes::REMAININGUSES:
+        {
+            uint8_t something = attributes[offset];
+            std::cout << "ObjectInstanceAttribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " has offset " << static_cast<int>(offset) << " and value " << static_cast<int>(something) << "\n";
+
+            break;
+        }
+
+        default:
+            std::cout << "unknown instance attribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << "\n";
+            break;
+        }
+
+    }
 }
 
 void GenerateScriptFile(Sector& sector, const std::string filename) {
