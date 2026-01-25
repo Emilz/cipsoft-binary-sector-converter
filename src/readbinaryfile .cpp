@@ -46,6 +46,12 @@ int TReadBinaryFile::getPosition() {
 	return static_cast<int>(this->file.tellg());
 }
 
+std::string TReadBinaryFile::getPositionString() {
+	std::ostringstream os;
+	os << std::hex << (getPosition() - 1);
+	return os.str();
+}
+
 int TReadBinaryFile::getSize() {
 	int size = this->fileSize;
 

@@ -78,6 +78,8 @@ Sector FromBinaryFile(TReadBinaryFile& stream, ConversionList& converisonList, O
             uint8_t tileFlags = stream.readByte();
             auto& tile = sector.at(x, y);
             tile.flags |= tileFlags;
+            tile.x = x;
+            tile.y = y;
         }
     }
 

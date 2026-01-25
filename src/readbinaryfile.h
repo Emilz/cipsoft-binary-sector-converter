@@ -11,6 +11,7 @@ public:
 	void close();
 	void error(const std::string& text);
 	int getPosition();
+	std::string getPositionString();
 	int getSize();
 	void seek(int Offset);
 

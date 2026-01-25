@@ -36,7 +36,7 @@ void ConversionList::loadFromFile(const std::string& fileNamePath) {
 	file.close();
 }
 
-uint16_t ConversionList::getTypeIDIndex(uint8_t group, uint8_t number) {
+uint16_t ConversionList::getTypeIDIndex(uint8_t group, uint8_t number) const {
     return (static_cast<uint16_t>(group) << 8) | static_cast<uint16_t>(number);
 }
 
@@ -45,7 +45,7 @@ void ConversionList::registerNewType(uint8_t group, uint8_t number, int typeID) 
     typeIDMapping[index] = typeID;
 }
 
-int ConversionList::getTypeID(uint8_t group, uint8_t number) {
+int ConversionList::getTypeID(uint8_t group, uint8_t number) const {
     const uint16_t index = getTypeIDIndex(group, number);
     return typeIDMapping[index];
 }
