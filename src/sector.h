@@ -5,6 +5,7 @@
 #include "readstream.h"
 #include "readbinaryfile.h"
 #include "conversionlist.h"
+#include "objects.h"
 
 static constexpr int TILES_X = 32;
 static constexpr int TILES_Y = 32;
@@ -16,30 +17,10 @@ enum TILE_FLAG {
     TILE_FLAG_PROTECTION_ZONE   = 0x04,
 };
 
-enum ContentKind : int {
-	CONTENT = 0,
-	CHESTQUESTNUMBER = 1,
-	AMOUNT = 2,
-	KEYNUMBER = 3,
-	KEYHOLENUMBER = 4,
-	DOORLEVEL = 5,
-	DOORQUESTNUMBER = 6,
-	DOORQUESTVALUE = 7,
-	CHARGES = 8,
-	TEXTSTRING = 9,
-	EDITOR = 10,
-	CONTAINERLIQUIDTYPE = 11,
-	POOLLIQUIDTYPE = 12,
-	ABSTELEPORTDESTINATION = 13,
-	RESPONSIBLE = 14,
-	REMAININGEXPIRETIME = 15,
-	SAVEDEXPIRETIME = 16,
-	REMAININGUSES = 17,
-};
 
 struct TileContent {
 	uint16_t typeID;
-	ContentKind kind;
+	ObjectInstanceAttributes kind;
 	uint32_t valueNumber;
     std::string valueStr;
 };
@@ -94,7 +75,7 @@ bool parseFilename(const std::string& filename, uint16_t& sectorX, uint16_t& sec
 bool parseCustomFilename(const std::string& filename, uint16_t& sectorX, uint16_t& sectorY, uint8_t& sectorZ);
 std::string generateFilename(const Sector& sector);
 
-Sector FromBinaryFile(TReadBinaryFile& stream, ConversionList& converisonList, uint16_t sectorX, uint16_t sectorY, uint8_t sectorZ);
+Sector FromBinaryFile(TReadBinaryFile& stream, ConversionList& converisonList, Objects& objects, uint16_t sectorX, uint16_t sectorY, uint8_t sectorZ);
 void GenerateScriptFile(Sector& sector, const std::string filename);
 
 static const char InstanceAttributeNames[18][30] = {

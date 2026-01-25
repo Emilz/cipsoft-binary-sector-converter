@@ -64,7 +64,7 @@ std::string generateSectorDescription(const Sector& sector)
     return std::to_string(sector.sectorX) + "/" + std::to_string(sector.sectorY) + "/" + std::to_string(sector.sectorZ);
 }
 
-Sector FromBinaryFile(TReadBinaryFile& stream, ConversionList& converisonList, uint16_t sectorX, uint16_t sectorY, uint8_t sectorZ) {
+Sector FromBinaryFile(TReadBinaryFile& stream, ConversionList& converisonList, Objects& objects, uint16_t sectorX, uint16_t sectorY, uint8_t sectorZ) {
     static const uint8_t SKIP_TILES_BYTE = 0xFE;
     static const uint8_t TILE_DELIMITER_BYTE = 0xFF;
     
@@ -90,14 +90,14 @@ Sector FromBinaryFile(TReadBinaryFile& stream, ConversionList& converisonList, u
             while (!stream.eof()) {
 
                 if (skipCount > 0) {
-                    std::cout << "Skipping tile (" << x << "," << y << ") filePos:" << std::hex << static_cast<int>(stream.getPosition() -1) << std::dec << "\n";
+                    std::cout << "Skipping tile (" << x << "," << y << ") filePos:" << std::hex << static_cast<int>(stream.getPosition() - 1) << std::dec << "\n";
                     --skipCount;
                     break;
                 }
 
                 uint8_t group = stream.readByte();
                 if (group == SKIP_TILES_BYTE) {
-                    std::cout << "Skip byte in tile (" << x << "," << y << ") filePos:" << std::hex << static_cast<int>(stream.getPosition() -1) << std::dec << "\n";
+                    std::cout << "Skip byte in tile (" << x << "," << y << ") filePos:" << std::hex << static_cast<int>(stream.getPosition() - 1) << std::dec << "\n";
 
                     // read the amount of tiles to skip, the max value is 0xFE (as 0XFF is a reserved byte for tile-delimiter
                     skipCount = static_cast<int>(stream.readByte());
@@ -110,19 +110,22 @@ Sector FromBinaryFile(TReadBinaryFile& stream, ConversionList& converisonList, u
                     break;
                 }
 
-                
+
 
                 uint8_t number = stream.readByte();
                 //std::cout << "Read number byte: 0x" << std::hex << static_cast<int>(number) << std::dec << "\n";
                 int typeID = converisonList.getTypeID(group, number);
-           
+
                 if (typeID == -1) {
                     throw std::runtime_error("Unknown typeID for group " + std::to_string(group) + " number " + std::to_string(number));
                 }
 
+                auto& tile = sector.at(x, y);
+                tile.contents.push_back(TileContent{ static_cast<uint16_t>(typeID), ObjectInstanceAttributes::CONTENT, 0, "" });
 
+                uint8_t attributes[8];
                 for (int i = 0; i < 8; ++i) {
-                    stream.readByte(); // skip 8 bytes attributes
+                    attributes[i] = stream.readByte(); // skip 8 bytes attributes
                 }
 
                 auto& tile = sector.at(x, y);

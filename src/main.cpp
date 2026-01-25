@@ -3,6 +3,7 @@
 
 #include "readbinaryfile.h"
 #include "conversionlist.h"
+#include "objects.h"
 #include "sector.h"
 
 #include <iostream>
@@ -14,12 +15,15 @@ int main() {
         std::filesystem::path currentPath = std::filesystem::current_path();
 
         ConversionList conversionList(currentPath.string() + "\\dat\\conversion.lst");
+        Objects objects(currentPath.string() + "\\dat\\objects.srv");
 
         //const std::string sampleFilename = "3ed3e56.sec";
         //const std::string sampleFilename = "3e63df6.sec";
         //const std::string sampleFilename = "40d3e36.sec";
         //const std::string sampleFilename = "3ef3ee7.sec";
-        const std::string sampleFilename = "1037-995-4_binCA.sec";
+        //const std::string sampleFilename = "1037-995-4_binCA.sec";
+        const std::string sampleFilename = "1015-988-7_binD.sec";
+        //const std::string sampleFilename = "1038-989-13_binE.sec"; //String and ChestQuestNumber  
 
         TReadBinaryFile f;
         f.open(currentPath.string() + "\\" + sampleFilename);
@@ -32,7 +36,7 @@ int main() {
         }
     
 
-        Sector sector = FromBinaryFile(f, conversionList, sectorX, sectorY, sectorZ);
+        Sector sector = FromBinaryFile(f, conversionList, objects, sectorX, sectorY, sectorZ);
         const std::string outputFilename = currentPath.string() + "\\" + generateFilename(sector);
 
         GenerateScriptFile(sector, outputFilename);
