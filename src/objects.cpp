@@ -29,7 +29,7 @@ std::string ObjectInstanceAttributeToString(ObjectInstanceAttributes attribute) 
     if (attribute < 0 || attribute >= OBJECT_INSTANCE_ATTRIBUTE_COUNT) {
         return "";
     }
-    return strUpper(ObjectInstanceAttributeNames[attribute]);
+    return ObjectInstanceAttributeNames[attribute];
 }
 
 int TypeAttributeFromString(std::string name) {

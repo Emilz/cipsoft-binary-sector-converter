@@ -126,24 +126,24 @@ static ObjectFlags ObjectInstanceAttributeFlags[OBJECT_INSTANCE_ATTRIBUTE_COUNT]
 };
 
 static const char ObjectInstanceAttributeNames[OBJECT_INSTANCE_ATTRIBUTE_COUNT][30] = {
-	"content",						// CONTENT
-	"chestquestnumber",				// CHESTQUESTNUMBER
-	"amount",						// AMOUNT
-	"keynumber",					// KEYNUMBER
-	"keyholenumber",				// KEYHOLENUMBER
-	"level",						// DOORLEVEL
-	"doorquestnumber",				// DOORQUESTNUMBER
-	"doorquestvalue",				// DOORQUESTVALUE
-	"charges",						// CHARGES
-	"string",						// TEXTSTRING
-	"editor",						// EDITOR
-	"containerliquidtype",			// CONTAINERLIQUIDTYPE
-	"poolliquidtype",				// POOLLIQUIDTYPE
-	"absteleportdestination",		// ABSTELEPORTDESTINATION
-	"responsible",					// RESPONSIBLE
-	"remainingexpiretime",			// REMAININGEXPIRETIME
-	"savedexpiretime",				// SAVEDEXPIRETIME
-	"remaininguses",				// REMAININGUSES
+	"Content",						// CONTENT
+	"ChestQuestNumber",				// CHESTQUESTNUMBER
+	"Amount",						// AMOUNT
+	"KeyNumber",					// KEYNUMBER
+	"KeyholeNumber",				// KEYHOLENUMBER
+	"Level",						// DOORLEVEL
+	"DoorQuestNumber",				// DOORQUESTNUMBER
+	"DoorQuestValue",				// DOORQUESTVALUE
+	"Charges",						// CHARGES
+	"String",						// TEXTSTRING
+	"Editor",						// EDITOR
+	"ContainerLiquidType",			// CONTAINERLIQUIDTYPE
+	"PoolLiquidType",				// POOLLIQUIDTYPE
+	"AbsTeleportDestination",		// ABSTELEPORTDESTINATION
+	"Responsible",					// RESPONSIBLE
+	"RemainingExpireTime",			// REMAININGEXPIRETIME
+	"SavedExpireTime",				// SAVEDEXPIRETIME
+	"RemainingUses",				// REMAININGUSES
 };
 
 
