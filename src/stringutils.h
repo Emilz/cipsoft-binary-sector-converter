@@ -5,6 +5,6 @@
 
 
 std::string strLower(std::string a1);
-
+std::string strUpper(std::string a1);
 
 #endif

@@ -11,3 +11,14 @@ std::string strLower(std::string a1)
 
     return lowerStr;
 }
+
+std::string strUpper(std::string a1)
+{
+    std::string upperStr = a1;
+
+    for (auto it = upperStr.begin(); it != upperStr.end(); it++) {
+        *it = std::toupper(*it);
+    }
+
+    return upperStr;
+}

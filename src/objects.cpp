@@ -25,6 +25,13 @@ int FlagFromObjectInstanceAttribute(ObjectInstanceAttributes objectInstanceAttri
     return ObjectInstanceAttributeFlags[objectInstanceAttribute];
 }
 
+std::string ObjectInstanceAttributeToString(ObjectInstanceAttributes attribute) {
+    if (attribute < 0 || attribute >= OBJECT_INSTANCE_ATTRIBUTE_COUNT) {
+        return "";
+    }
+    return strUpper(ObjectInstanceAttributeNames[attribute]);
+}
+
 int TypeAttributeFromString(std::string name) {
     int typeAttribute = -1;
     const std::string nameLower = strLower(name);

@@ -417,6 +417,8 @@ static const char ObjectFlagNames[OBJECT_FLAG_COUNT][30] = {
 int FlagFromString(std::string name);
 int FlagFromObjectInstanceAttribute(ObjectInstanceAttributes objectInstanceAttribute);
 
+std::string ObjectInstanceAttributeToString(ObjectInstanceAttributes attribute);
+
 int TypeAttributeFromString(std::string name);
 
 class Object {
