@@ -3,7 +3,7 @@
 
 #include "pch.h"
 
-const int MAXIMUM_OBJECTS = 5000;
+const int MAXIMUM_OBJECTS = 5100;
 const int MAXIMUM_SPECIAL_OBJECTS = 49;
 
 enum ObjectFlags : int {
@@ -450,7 +450,7 @@ public:
 		return flags.test(static_cast<size_t>(flag));
 	}
 
-	void setTypeAttribute(TypeAttributes attribute, uint32_t value) {
+	void setTypeAttribute(TypeAttributes attribute, int32_t value) {
 		if (attribute < 0 || attribute >= TYPE_ATTRIBUTE_COUNT) {
 			return;
 		}
@@ -488,7 +488,7 @@ public:
 
 	std::bitset<OBJECT_FLAG_COUNT> flags;
 	int instanceAttributeOffsets[OBJECT_INSTANCE_ATTRIBUTE_COUNT];
-    uint32_t typeAttributes[TYPE_ATTRIBUTE_COUNT];
+    int32_t typeAttributes[TYPE_ATTRIBUTE_COUNT];
 };
 
 

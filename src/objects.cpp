@@ -137,6 +137,7 @@ void Objects::loadFromFile(const std::string& fileNamePath) {
                     instanceAttributeCount++;
                 }
             }
+            continue;
         }
 
         if (identifier == "attributes") {
@@ -160,7 +161,7 @@ void Objects::loadFromFile(const std::string& fileNamePath) {
 
                 scriptFile.readSymbol('=');
                 TypeAttributes typeAttribute = static_cast<TypeAttributes>(attribute);
-                uint32_t value = static_cast<uint32_t>(scriptFile.readNumber());
+                int32_t value = static_cast<int32_t>(scriptFile.readNumber());
                 object.setTypeAttribute(typeAttribute, value);
 
                 if (typeAttribute == MEANING) {
@@ -176,7 +177,7 @@ void Objects::loadFromFile(const std::string& fileNamePath) {
                     specialObject.setTypeID(value);
                 }
             }
-
+            continue;
         }
         else {
             scriptFile.error("Unknown identifier: " + identifier);
