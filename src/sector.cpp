@@ -120,16 +120,48 @@ Sector FromBinaryFile(TReadBinaryFile& stream, ConversionList& converisonList, O
                     throw std::runtime_error("Unknown typeID for group " + std::to_string(group) + " number " + std::to_string(number));
                 }
 
-                auto& tile = sector.at(x, y);
-                tile.contents.push_back(TileContent{ static_cast<uint16_t>(typeID), ObjectInstanceAttributes::CONTENT, 0, "" });
-
                 uint8_t attributes[8];
                 for (int i = 0; i < 8; ++i) {
                     attributes[i] = stream.readByte(); // skip 8 bytes attributes
                 }
 
                 auto& tile = sector.at(x, y);
-                tile.contents.push_back(TileContent{ static_cast<uint16_t>(typeID), ContentKind::CONTENT, 0, "" });
+                bool hasWrittenContent = false;
+                const Object& object = objects.getObjectByTypeID(static_cast<uint32_t>(typeID));
+
+                if (object.hasInstanceAttributes()) {
+                    // read instance attributes based on the flags set in the object
+                    for (int i = 0; i < OBJECT_INSTANCE_ATTRIBUTE_COUNT; ++i) {
+                        const ObjectInstanceAttributes instanceAttribute = static_cast<ObjectInstanceAttributes>(i);
+                        const int offset = object.getInstanceAttributeOffset(instanceAttribute);
+                        if (offset == INVALID_INSTANCE_ATTRIBUTE_OFFSET) {
+                            continue;
+                        }
+
+                        // this attribute is present, read its value
+                        switch (instanceAttribute) {
+ 
+                        case ObjectInstanceAttributes::TEXTSTRING:
+                        {
+                            std::string text = stream.readCString();
+                            tile.contents.push_back(TileContent{ static_cast<uint16_t>(typeID), ObjectInstanceAttributes::TEXTSTRING, 0, text });
+                            hasWrittenContent = true;
+                            break;
+                        }
+
+                        default:
+                            std::cout << "unknown instance attribute " << static_cast<int>(instanceAttribute) << " for typeID " << typeID << "\n";
+                            break;
+                        }
+                        
+                    }
+                }
+
+                if (!hasWrittenContent) {
+                    // if no special instance attribute was written, ensure at least the typeID is recorded
+                    tile.contents.push_back(TileContent{ static_cast<uint16_t>(typeID), ObjectInstanceAttributes::CONTENT, 0, "" });
+                }
+                
 
                 std::cout << "Tile (" << x << "," << y << ") - " << " typeID " << typeID << std::hex << " filePos:" << static_cast<int>(stream.getPosition()-1) << std::dec << "\n";
             }

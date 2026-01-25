@@ -107,3 +107,18 @@ bool TReadBinaryFile::eof() {
 
 	return this->getSize() <= this->getPosition();
 }
+
+std::string TReadBinaryFile::readCString()
+{
+	std::string result;
+
+	while (true) {
+		uint8_t b = readByte();
+		if (b == 0x00) { // null terminator
+			break;
+		}
+		result.push_back(static_cast<char>(b));
+	}
+
+	return result;
+}

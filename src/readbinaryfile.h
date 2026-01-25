@@ -18,6 +18,7 @@ public:
 	void readBytes(uint8_t* Buffer, int Count) override;
 	bool eof() override;
 	void skip(int Count) override;
+	std::string readCString();
 
 	virtual ~TReadBinaryFile();
 
