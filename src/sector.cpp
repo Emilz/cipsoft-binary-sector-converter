@@ -226,7 +226,20 @@ void GenerateScriptFile(Sector& sector, const std::string filename) {
                 scriptFile.writeText("Content={");
                 for (size_t i = 0; i < tile.contents.size(); ++i) {
                     const auto& content = tile.contents[i];
-                    scriptFile.writeNumber(content.typeID);
+
+                    if (content.kind == ObjectInstanceAttributes::AMOUNT) {
+                        scriptFile.writeText("Amount=");
+                        scriptFile.writeNumber(static_cast<int>(content.valueNumber));
+                    }
+                    else if (content.kind == ObjectInstanceAttributes::TEXTSTRING) {
+                        scriptFile.writeNumber(content.typeID);
+                        scriptFile.writeText(" String=");
+                        scriptFile.writeString(content.valueStr);
+                    }
+                    else {
+                        scriptFile.writeNumber(content.typeID);
+                    }
+
                     if (i < tile.contents.size() - 1) {
                         scriptFile.writeText(", ");
                     }
