@@ -6,6 +6,8 @@
 const int MAXIMUM_OBJECTS = 5100;
 const int MAXIMUM_SPECIAL_OBJECTS = 49;
 
+const int INVALID_INSTANCE_ATTRIBUTE_OFFSET = -1;
+
 enum ObjectFlags : int {
 	OBJECT_FLAG_NONE = -1,
 
@@ -421,11 +423,11 @@ class Object {
 public:
 	Object() : typeID(0), flags(0) {
 		for (int i = 0; i < OBJECT_INSTANCE_ATTRIBUTE_COUNT; ++i) {
-			instanceAttributeOffsets[i] = 0;
+			instanceAttributeOffsets[i] = INVALID_INSTANCE_ATTRIBUTE_OFFSET;
 		}
 
-        for (int i = 0; i < TYPE_ATTRIBUTE_COUNT; ++i) {
-			typeAttributes[i] = 0;
+		for (int i = 0; i < TYPE_ATTRIBUTE_COUNT; ++i) {
+			typeAttributes[i] = -1;
 		}
 	}
 
@@ -434,17 +436,17 @@ public:
 	}
 
 
-    void setName(const std::string& objName) {
+	void setName(const std::string& objName) {
 		name = objName;
-    }
+	}
 
-    void setDescription(const std::string& desc) {
+	void setDescription(const std::string& desc) {
 		description = desc;
-    }
+	}
 
 	void setFlag(int flag) {
 		flags.set(static_cast<size_t>(flag));
-    }
+	}
 
 	bool hasFlag(int flag) {
 		return flags.test(static_cast<size_t>(flag));
@@ -458,12 +460,12 @@ public:
 		typeAttributes[attribute] = value;
 	}
 
-	uint32_t getTypeAttribute(TypeAttributes attribute) {
+	uint32_t getTypeAttribute(TypeAttributes attribute) const {
 		if (attribute < 0 || attribute >= TYPE_ATTRIBUTE_COUNT) {
 			return -1;
 		}
 		return typeAttributes[attribute];
-    }
+	}
 
 	void setInstanceAttributeOffset(ObjectInstanceAttributes attribute, int offset) {
 		if (attribute < 0 || attribute >= OBJECT_INSTANCE_ATTRIBUTE_COUNT) {
@@ -473,22 +475,31 @@ public:
 		instanceAttributeOffsets[attribute] = offset;
 	}
 
-	int getInstanceAttributeOffset(ObjectInstanceAttributes attribute) {
+	int getInstanceAttributeOffset(ObjectInstanceAttributes attribute) const {
 		if (attribute < 0 || attribute >= OBJECT_INSTANCE_ATTRIBUTE_COUNT) {
-			return -1;
+			return INVALID_INSTANCE_ATTRIBUTE_OFFSET;
 		}
 
 		return instanceAttributeOffsets[attribute];
 	}
 
-    uint32_t typeID;
+	bool hasInstanceAttributes() const {
+		for (int i = 0; i < OBJECT_INSTANCE_ATTRIBUTE_COUNT; ++i) {
+			if (instanceAttributeOffsets[i] != INVALID_INSTANCE_ATTRIBUTE_OFFSET) {
+				return true;
+			}
+		}
+		return false;
+	}
 
-    std::string name;
-    std::string description;
+	uint32_t typeID;
+
+	std::string name;
+	std::string description;
 
 	std::bitset<OBJECT_FLAG_COUNT> flags;
 	int instanceAttributeOffsets[OBJECT_INSTANCE_ATTRIBUTE_COUNT];
-    int32_t typeAttributes[TYPE_ATTRIBUTE_COUNT];
+	int32_t typeAttributes[TYPE_ATTRIBUTE_COUNT];
 };
 
 
@@ -499,6 +510,12 @@ public:
 	~Objects() = default;
 
 	void loadFromFile(const std::string& fileNamePath);
+	const Object& getObjectByTypeID(uint32_t typeID) const {
+		if (typeID == 0 || typeID >= MAXIMUM_OBJECTS) {
+			throw std::out_of_range("Objects::getObjectByTypeID() out of range");
+		}
+		return objects[typeID];
+	}
 
 private:
 	std::vector<Object> objects;
