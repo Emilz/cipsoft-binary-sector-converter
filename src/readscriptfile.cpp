@@ -201,9 +201,7 @@ bool TokenString::retrieve(std::string& str, int& count)
         }
     }
 
-    if (str.length() > 0) {
-        result = true;
-    }
+    result = true;
 
     return result;
 }
@@ -405,7 +403,8 @@ bool TokenSpecial::retrieve(char& special)
     if (c == '-') {
         special = c;
         this->streamBuffer.ungetChar();
-        result = this->retrieveSeparator(special);
+        this->retrieveSeparator(special);
+        result = true; //this might be a separator (->) or just a minus(-) sign
 
         return result;
     }
@@ -706,7 +705,7 @@ void ReadScriptFile::open(const std::string& name)
 
     if (this->RecursionDepth > 0 || fileName.front() != '/')
     {
-        fileName = this->scriptFile->getFilePath() + fileName;
+        fileName = this->Files[this->RecursionDepth].getFilePath() + fileName;
     }
 
     if (!this->Files[this->RecursionDepth].open(fileName))
