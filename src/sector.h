@@ -10,17 +10,32 @@
 static constexpr int TILES_X = 32;
 static constexpr int TILES_Y = 32;
 
-enum TILE_FLAG {
+enum TileFlags {
     TILE_FLAG_NONE              = 0x00,
     TILE_FLAG_REFRESH           = 0x01,
     TILE_FLAG_NO_LOGOUT         = 0x02,
     TILE_FLAG_PROTECTION_ZONE   = 0x04,
 };
 
+std::string tileFlagToString(uint8_t flag);
 
-struct TileContent {
+class TileContent {
+public:
+    TileContent() = default;
+	TileContent(int id, ObjectInstanceAttributes kind) : typeID(id), typeKind(ObjectInstanceAttributes::CONTENT), valueNumber(0) {
+
+	}
+
+	TileContent(int id, ObjectInstanceAttributes kind, int value) : typeID(id), typeKind(kind), valueNumber(value) {
+
+	}
+
+	TileContent(int id, ObjectInstanceAttributes kind, const std::string str) : typeID(id), typeKind(kind), valueNumber(0), valueStr(str) {
+
+	}
+
 	int typeID;
-	ObjectInstanceAttributes kind;
+	ObjectInstanceAttributes typeKind;
 	int valueNumber;
     std::string valueStr;
 };
@@ -76,37 +91,12 @@ bool parseCustomFilename(const std::string& filename, uint16_t& sectorX, uint16_
 std::string generateFilename(const Sector& sector);
 
 Sector FromBinaryFile(TReadBinaryFile& stream, ConversionList& converisonList, Objects& objects, uint16_t sectorX, uint16_t sectorY, uint8_t sectorZ);
-void ReadTileContents(TReadBinaryFile& stream, Tile& tile, const Objects& objects, const ConversionList& conversionList);
+std::vector<TileContent> readTileContents(TReadBinaryFile& stream, const Objects& objects, const ConversionList& conversionList);
 
 void GenerateScriptFile(Sector& sector, const std::string filename);
 
-static const char InstanceAttributeNames[18][30] = {
-	"Content",						// CONTENT
-	"ChestQuestNumber",				// CHESTQUESTNUMBER
-	"Amount",						// AMOUNT
-	"KeyNumber",					// KEYNUMBER
-	"KeyholeNumber",				// KEYHOLENUMBER
-	"Level",						// DOORLEVEL
-	"DoorQuestNumber",				// DOORQUESTNUMBER
-	"DoorQuestValue",				// DOORQUESTVALUE
-	"Charges",						// CHARGES
-	"String",						// TEXTSTRING
-	"Editor",						// EDITOR
-	"ContainerLiquidType",			// CONTAINERLIQUIDTYPE
-	"PoolLiquidType",				// POOLLIQUIDTYPE
-	"AbsTeleportDestination",		// ABSTELEPORTDESTINATION
-	"Responsible",					// RESPONSIBLE
-	"RemainingExpireTime",			// REMAININGEXPIRETIME
-	"SavedExpireTime",				// SAVEDEXPIRETIME
-	"RemainingUses",				// REMAININGUSES
-};
 
-static const char TileFlagNames[4][30] = {
-	"",					// 0x00
-	"Refresh",			// 0x01
-	"NoLogout",			// 0x02
-	"ProtectionZone",	// 0x04
-};
+
 
 
 #endif

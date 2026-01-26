@@ -8,6 +8,16 @@
 #include <iostream>
 
 
+std::string tileFlagToString(uint8_t flag) {
+    switch (flag) {
+    case TILE_FLAG_NONE:            return "";
+    case TILE_FLAG_REFRESH:         return "Refresh";
+    case TILE_FLAG_NO_LOGOUT:       return "NoLogout";
+    case TILE_FLAG_PROTECTION_ZONE: return "ProtectionZone";
+    default:                        return "Unknown";
+    }
+}
+
 std::string generateFilename(const Sector& sector) {
     return std::format("{:04}", sector.sectorX) + "-" + std::format("{:04}", sector.sectorY) + "-" + std::format("{:02}", sector.sectorZ) + ".sec";
 }
@@ -91,34 +101,29 @@ Sector FromBinaryFile(TReadBinaryFile& stream, ConversionList& converisonList, O
             while (!stream.eof()) {
 
                 if (skipCount > 0) {
-                    //std::cout << "Skipping tile (" << x << "," << y << ") filePos:" << std::hex << static_cast<int>(stream.getPosition() - 1) << std::dec << "\n";
                     --skipCount;
                     break;
                 }
 
-                uint8_t group = stream.readByte();
-                if (group == SKIP_TILES_BYTE) {
-                    //std::cout << "Skip byte in tile (" << x << "," << y << ") filePos:" << std::hex << static_cast<int>(stream.getPosition() - 1) << std::dec << "\n";
-
-                    // read the amount of tiles to skip, the max value is 0xFE (as 0XFF is a reserved byte for tile-delimiter
+                uint8_t controlByte = stream.readByte();
+                if (controlByte == SKIP_TILES_BYTE) {
+                    // read the amount of tiles to skip, the max value is 0xFE
                     skipCount = static_cast<int>(stream.readByte());
                     break;
                 }
 
-                if (group == TILE_DELIMITER_BYTE) {
-                    // no contents for this tile
+                if (controlByte == TILE_DELIMITER_BYTE) {
                     break;
                 }
 
-                stream.unreadByte(); // put back the byte for reading contents
+                // put back the byte for reading contents
+                stream.unreadByte(); 
+
+                std::cout << "read contents for tile(" << x << "," << y << ")" << "\n";
+                auto tileContents = readTileContents(stream, objects, converisonList);
 
                 auto& tile = sector.at(x, y);
-               
-                std::cout << "About to read contents for tile(" << x << "," << y << ")" << "\n";
-                ReadTileContents(stream, tile, objects, converisonList);
-                
-
-                //std::cout << "Tile (" << x << "," << y << ") - " << " typeID " << typeID << std::hex << " filePos:" << static_cast<int>(stream.getPosition()-1) << std::dec << "\n";
+                tile.contents = std::move(tileContents);
             }
             
         }
@@ -127,16 +132,15 @@ Sector FromBinaryFile(TReadBinaryFile& stream, ConversionList& converisonList, O
     return sector;
 }
 
-void ReadTileContents(TReadBinaryFile& stream, Tile& tile, const Objects& objects, const ConversionList& conversionList) {
+std::vector<TileContent> readTileContents(TReadBinaryFile& stream, const Objects& objects, const ConversionList& conversionList) {
     static const uint8_t END_OF_CONTENT_BYTE = 0xFF;
     static const int ATTRIBUTES_COUNT = 2;
-
-    //std::cout << "Reading Tile Contents for tile(" << static_cast<int>(tile.x) << "," << static_cast<int>(tile.y) << ")" << "\n";
+    std::vector<TileContent> contents;
 
     uint8_t firstContentByte = stream.readByte();
     if (firstContentByte == END_OF_CONTENT_BYTE) {
         // no contents
-        return;
+        return contents;
     }
 
     uint8_t group = firstContentByte;
@@ -155,8 +159,8 @@ void ReadTileContents(TReadBinaryFile& stream, Tile& tile, const Objects& object
     const Object& object = objects.getObjectByTypeID(static_cast<uint32_t>(typeID));
 
     if (!object.hasInstanceAttributes()) {
-        tile.contents.push_back(TileContent{ typeID, ObjectInstanceAttributes::CONTENT, 0, "" });
-        return;
+        contents.emplace_back(typeID);
+        return contents;
     }
 
     for (int i = 0; i < OBJECT_INSTANCE_ATTRIBUTE_COUNT; ++i) {
@@ -172,8 +176,11 @@ void ReadTileContents(TReadBinaryFile& stream, Tile& tile, const Objects& object
             int something = attributesValue[offset];
             std::cout << "ObjectInstanceAttribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " has value " << static_cast<int>(something) << "\n";
             
-            tile.contents.push_back(TileContent{ typeID, ObjectInstanceAttributes::CONTENT, 0, "" });
-            ReadTileContents(stream, tile, objects, conversionList);
+            contents.emplace_back(typeID);
+            auto nestedContents = readTileContents(stream, objects, conversionList);
+
+            contents.reserve(contents.size() + nestedContents.size());
+            contents.insert(contents.end(),std::make_move_iterator(nestedContents.begin()), std::make_move_iterator(nestedContents.end()));
             break;
         }
 
@@ -183,7 +190,7 @@ void ReadTileContents(TReadBinaryFile& stream, Tile& tile, const Objects& object
             std::cout << "ObjectInstanceAttribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " has offset " << static_cast<int>(offset) << " and value " << static_cast<int>(something) << "\n";
 
             if (something > 0) {
-                tile.contents.push_back(TileContent{ typeID, instanceAttribute, something, "" });
+                contents.emplace_back(typeID, instanceAttribute, something);
             }
             break;
         }
@@ -194,7 +201,7 @@ void ReadTileContents(TReadBinaryFile& stream, Tile& tile, const Objects& object
             std::cout << "ObjectInstanceAttribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " has offset " << static_cast<int>(offset) << " and value " << static_cast<int>(something) << "\n";
 
             if (something > 0) {
-                tile.contents.push_back(TileContent{ typeID, instanceAttribute, something, "" });
+                contents.emplace_back(typeID, instanceAttribute, something);
             }
 
             break;
@@ -206,7 +213,7 @@ void ReadTileContents(TReadBinaryFile& stream, Tile& tile, const Objects& object
             std::cout << "ObjectInstanceAttribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " has offset " << static_cast<int>(offset) << " and value " << static_cast<int>(something) << "\n";
 
             if (something > 0) {
-                tile.contents.push_back(TileContent{ typeID, instanceAttribute, something, "" });
+                contents.emplace_back(typeID, instanceAttribute, something);
             }
 
             break;
@@ -218,7 +225,7 @@ void ReadTileContents(TReadBinaryFile& stream, Tile& tile, const Objects& object
             std::cout << "ObjectInstanceAttribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " has offset " << static_cast<int>(offset) << " and value " << static_cast<int>(something) << "\n";
 
             if (something > 0) {
-                tile.contents.push_back(TileContent{ typeID, instanceAttribute, something, "" });
+                contents.emplace_back(typeID, instanceAttribute, something);
             }
             break;
         }
@@ -229,7 +236,7 @@ void ReadTileContents(TReadBinaryFile& stream, Tile& tile, const Objects& object
             std::cout << "ObjectInstanceAttribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " has offset " << static_cast<int>(offset) << " and value " << static_cast<int>(something) << "\n";
 
             if (something > 0) {
-                tile.contents.push_back(TileContent{ typeID, instanceAttribute, something, "" });
+                contents.emplace_back(typeID, instanceAttribute, something);
             }
             break;
         }
@@ -240,7 +247,7 @@ void ReadTileContents(TReadBinaryFile& stream, Tile& tile, const Objects& object
             std::cout << "ObjectInstanceAttribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " has offset " << static_cast<int>(offset) << " and value " << static_cast<int>(something) << "\n";
 
             if (something > 0) {
-                tile.contents.push_back(TileContent{ typeID, instanceAttribute, something, "" });
+                contents.emplace_back(typeID, instanceAttribute, something);
             }
             break;
         }
@@ -251,7 +258,7 @@ void ReadTileContents(TReadBinaryFile& stream, Tile& tile, const Objects& object
             std::cout << "ObjectInstanceAttribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " has offset " << static_cast<int>(offset) << " and value " << static_cast<int>(something) << "\n";
 
             if (something > 0) {
-                tile.contents.push_back(TileContent{ typeID, instanceAttribute, something, "" });
+                contents.emplace_back(typeID, instanceAttribute, something);
             }
             break;
         }
@@ -262,7 +269,7 @@ void ReadTileContents(TReadBinaryFile& stream, Tile& tile, const Objects& object
             std::cout << "ObjectInstanceAttribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " has offset " << static_cast<int>(offset) << " and value " << static_cast<int>(something) << "\n";
 
             if (something > 0) {
-                tile.contents.push_back(TileContent{ typeID, instanceAttribute, something, "" });
+                contents.emplace_back(typeID, instanceAttribute, something);
             }
             break;
         }
@@ -273,7 +280,7 @@ void ReadTileContents(TReadBinaryFile& stream, Tile& tile, const Objects& object
             std::cout << "ObjectInstanceAttribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " has offset " << static_cast<int>(offset) << " and value " << static_cast<int>(something) << "\n";
 
             std::string text = stream.readCString();
-            tile.contents.push_back(TileContent{ typeID, ObjectInstanceAttributes::TEXTSTRING, 0, text });
+            contents.emplace_back(typeID, ObjectInstanceAttributes::TEXTSTRING, text);
             break;
         }
 
@@ -283,7 +290,7 @@ void ReadTileContents(TReadBinaryFile& stream, Tile& tile, const Objects& object
             std::cout << "ObjectInstanceAttribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " has offset " << static_cast<int>(offset) << " and value " << static_cast<int>(something) << "\n";
 
             if (something > 0) {
-                tile.contents.push_back(TileContent{ typeID, instanceAttribute, something, "" });
+                contents.emplace_back(typeID, instanceAttribute, something);
             }
             break;
         }
@@ -294,7 +301,7 @@ void ReadTileContents(TReadBinaryFile& stream, Tile& tile, const Objects& object
             std::cout << "ObjectInstanceAttribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " has offset " << static_cast<int>(offset) << " and value " << static_cast<int>(something) << "\n";
 
             if (something > 0) {
-                tile.contents.push_back(TileContent{ typeID, instanceAttribute, something, "" });
+                contents.emplace_back(typeID, instanceAttribute, something);
             }
             break;
         }
@@ -305,7 +312,7 @@ void ReadTileContents(TReadBinaryFile& stream, Tile& tile, const Objects& object
             std::cout << "ObjectInstanceAttribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " has offset " << static_cast<int>(offset) << " and value " << static_cast<int>(something) << "\n";
 
             if (something > 0) {
-                tile.contents.push_back(TileContent{ typeID, instanceAttribute, something, "" });
+                contents.emplace_back(typeID, instanceAttribute, something);
             }
             break;
         }
@@ -316,7 +323,7 @@ void ReadTileContents(TReadBinaryFile& stream, Tile& tile, const Objects& object
             std::cout << "ObjectInstanceAttribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " has offset " << static_cast<int>(offset) << " and value " << static_cast<int>(something) << "\n";
 
             if (something > 0) {
-                tile.contents.push_back(TileContent{ typeID, instanceAttribute, something, "" });
+                contents.emplace_back(typeID, instanceAttribute, something);
             }
             break;
         }
@@ -327,7 +334,7 @@ void ReadTileContents(TReadBinaryFile& stream, Tile& tile, const Objects& object
             //std::cout << "ObjectInstanceAttribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " has offset " << static_cast<int>(offset) << " and value " << static_cast<int>(something) << "\n";
 
             if (something > 0) {
-                tile.contents.push_back(TileContent{ typeID, instanceAttribute, something, "" });
+                contents.emplace_back(typeID, instanceAttribute, something);
             }
             break;
         }
@@ -338,7 +345,7 @@ void ReadTileContents(TReadBinaryFile& stream, Tile& tile, const Objects& object
             std::cout << "ObjectInstanceAttribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " has offset " << static_cast<int>(offset) << " and value " << static_cast<int>(something) << "\n";
 
             if (something > 0) {
-                tile.contents.push_back(TileContent{ typeID, instanceAttribute, something, "" });
+                contents.emplace_back(typeID, instanceAttribute, something);
             }
             break;
         }
@@ -349,7 +356,7 @@ void ReadTileContents(TReadBinaryFile& stream, Tile& tile, const Objects& object
             std::cout << "ObjectInstanceAttribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " has offset " << static_cast<int>(offset) << " and value " << static_cast<int>(something) << "\n";
 
             if (something > 0) {
-                tile.contents.push_back(TileContent{ typeID, instanceAttribute, something, "" });
+                contents.emplace_back(typeID, instanceAttribute, something);
             }
             break;
         }
@@ -360,7 +367,7 @@ void ReadTileContents(TReadBinaryFile& stream, Tile& tile, const Objects& object
             std::cout << "ObjectInstanceAttribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " has offset " << static_cast<int>(offset) << " and value " << static_cast<int>(something) << "\n";
 
             if (something > 0) {
-                tile.contents.push_back(TileContent{ typeID, instanceAttribute, something, "" });
+                contents.emplace_back(typeID, instanceAttribute, something);
             }
             break;
         }
@@ -369,8 +376,9 @@ void ReadTileContents(TReadBinaryFile& stream, Tile& tile, const Objects& object
             std::cout << "unknown instance attribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << "\n";
             break;
         }
-
     }
+
+    return contents;
 }
 
 void GenerateScriptFile(Sector& sector, const std::string filename) {
