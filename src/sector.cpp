@@ -129,6 +129,7 @@ Sector FromBinaryFile(TReadBinaryFile& stream, ConversionList& converisonList, O
 
 void ReadTileContents(TReadBinaryFile& stream, Tile& tile, const Objects& objects, const ConversionList& conversionList) {
     static const uint8_t END_OF_CONTENT_BYTE = 0xFF;
+    static const int ATTRIBUTES_COUNT = 2;
 
     //std::cout << "Reading Tile Contents for tile(" << static_cast<int>(tile.x) << "," << static_cast<int>(tile.y) << ")" << "\n";
 
@@ -146,15 +147,15 @@ void ReadTileContents(TReadBinaryFile& stream, Tile& tile, const Objects& object
         throw std::runtime_error("Unknown typeID for group " + std::to_string(group) + " number " + std::to_string(number));
     }
 
-    uint32_t attributesValue[2];
-    for (int i = 0; i < 2; ++i) {
-        attributesValue[i] = stream.readQuad();
+    int attributesValue[ATTRIBUTES_COUNT];
+    for (int i = 0; i < ATTRIBUTES_COUNT; ++i) {
+        attributesValue[i] = static_cast<int>(stream.readQuad());
     }
 
     const Object& object = objects.getObjectByTypeID(static_cast<uint32_t>(typeID));
 
     if (!object.hasInstanceAttributes()) {
-        tile.contents.push_back(TileContent{ static_cast<uint16_t>(typeID), ObjectInstanceAttributes::CONTENT, 0, "" });
+        tile.contents.push_back(TileContent{ typeID, ObjectInstanceAttributes::CONTENT, 0, "" });
         return;
     }
 
@@ -168,157 +169,199 @@ void ReadTileContents(TReadBinaryFile& stream, Tile& tile, const Objects& object
         switch (instanceAttribute) {
         case ObjectInstanceAttributes::CONTENT:
         {
-            uint32_t something = attributesValue[offset];
+            int something = attributesValue[offset];
             std::cout << "ObjectInstanceAttribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " has value " << static_cast<int>(something) << "\n";
             
+            tile.contents.push_back(TileContent{ typeID, ObjectInstanceAttributes::CONTENT, 0, "" });
             ReadTileContents(stream, tile, objects, conversionList);
             break;
         }
 
         case ObjectInstanceAttributes::CHESTQUESTNUMBER:
         {
-            uint32_t something = attributesValue[offset];
+            int something = attributesValue[offset];
             std::cout << "ObjectInstanceAttribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " has offset " << static_cast<int>(offset) << " and value " << static_cast<int>(something) << "\n";
 
             if (something > 0) {
-                tile.contents.push_back(TileContent{ static_cast<uint16_t>(typeID), ObjectInstanceAttributes::CHESTQUESTNUMBER, something, "" });
+                tile.contents.push_back(TileContent{ typeID, instanceAttribute, something, "" });
             }
             break;
         }
 
         case ObjectInstanceAttributes::AMOUNT:
         {
-            uint32_t something = attributesValue[offset];
+            int something = attributesValue[offset];
             std::cout << "ObjectInstanceAttribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " has offset " << static_cast<int>(offset) << " and value " << static_cast<int>(something) << "\n";
+
+            if (something > 0) {
+                tile.contents.push_back(TileContent{ typeID, instanceAttribute, something, "" });
+            }
 
             break;
         }
 
         case ObjectInstanceAttributes::KEYNUMBER:
         {
-            uint32_t something = attributesValue[offset];
+            int something = attributesValue[offset];
             std::cout << "ObjectInstanceAttribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " has offset " << static_cast<int>(offset) << " and value " << static_cast<int>(something) << "\n";
+
+            if (something > 0) {
+                tile.contents.push_back(TileContent{ typeID, instanceAttribute, something, "" });
+            }
 
             break;
         }
 
         case ObjectInstanceAttributes::KEYHOLENUMBER:
         {
-            uint32_t something = attributesValue[offset];
+            int something = attributesValue[offset];
             std::cout << "ObjectInstanceAttribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " has offset " << static_cast<int>(offset) << " and value " << static_cast<int>(something) << "\n";
 
+            if (something > 0) {
+                tile.contents.push_back(TileContent{ typeID, instanceAttribute, something, "" });
+            }
             break;
         }
 
         case ObjectInstanceAttributes::DOORLEVEL:
         {
-            uint32_t something = attributesValue[offset];
+            int something = attributesValue[offset];
             std::cout << "ObjectInstanceAttribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " has offset " << static_cast<int>(offset) << " and value " << static_cast<int>(something) << "\n";
 
+            if (something > 0) {
+                tile.contents.push_back(TileContent{ typeID, instanceAttribute, something, "" });
+            }
             break;
         }
 
         case ObjectInstanceAttributes::DOORQUESTNUMBER:
         {
-            uint32_t something = attributesValue[offset];
+            int something = attributesValue[offset];
             std::cout << "ObjectInstanceAttribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " has offset " << static_cast<int>(offset) << " and value " << static_cast<int>(something) << "\n";
 
             if (something > 0) {
-                tile.contents.push_back(TileContent{ static_cast<uint16_t>(typeID), ObjectInstanceAttributes::DOORQUESTNUMBER, something, "" });
+                tile.contents.push_back(TileContent{ typeID, instanceAttribute, something, "" });
             }
             break;
         }
 
         case ObjectInstanceAttributes::DOORQUESTVALUE:
         {
-            uint32_t something = attributesValue[offset];
+            int something = attributesValue[offset];
             std::cout << "ObjectInstanceAttribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " has offset " << static_cast<int>(offset) << " and value " << static_cast<int>(something) << "\n";
 
             if (something > 0) {
-                tile.contents.push_back(TileContent{ static_cast<uint16_t>(typeID), ObjectInstanceAttributes::DOORQUESTVALUE, something, "" });
+                tile.contents.push_back(TileContent{ typeID, instanceAttribute, something, "" });
             }
             break;
         }
 
         case ObjectInstanceAttributes::CHARGES:
         {
-            uint32_t something = attributesValue[offset];
+            int something = attributesValue[offset];
             std::cout << "ObjectInstanceAttribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " has offset " << static_cast<int>(offset) << " and value " << static_cast<int>(something) << "\n";
 
+            if (something > 0) {
+                tile.contents.push_back(TileContent{ typeID, instanceAttribute, something, "" });
+            }
             break;
         }
 
         case ObjectInstanceAttributes::TEXTSTRING:
         {
-            uint32_t something = attributesValue[offset];
+            int something = attributesValue[offset];
             std::cout << "ObjectInstanceAttribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " has offset " << static_cast<int>(offset) << " and value " << static_cast<int>(something) << "\n";
 
             std::string text = stream.readCString();
-            tile.contents.push_back(TileContent{ static_cast<uint16_t>(typeID), ObjectInstanceAttributes::TEXTSTRING, 0, text });
+            tile.contents.push_back(TileContent{ typeID, ObjectInstanceAttributes::TEXTSTRING, 0, text });
             break;
         }
 
         case ObjectInstanceAttributes::EDITOR:
         {
-            uint32_t something = attributesValue[offset];
+            int something = attributesValue[offset];
             std::cout << "ObjectInstanceAttribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " has offset " << static_cast<int>(offset) << " and value " << static_cast<int>(something) << "\n";
 
+            if (something > 0) {
+                tile.contents.push_back(TileContent{ typeID, instanceAttribute, something, "" });
+            }
             break;
         }
 
         case ObjectInstanceAttributes::CONTAINERLIQUIDTYPE:
         {
-            uint32_t something = attributesValue[offset];
+            int something = attributesValue[offset];
             std::cout << "ObjectInstanceAttribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " has offset " << static_cast<int>(offset) << " and value " << static_cast<int>(something) << "\n";
 
+            if (something > 0) {
+                tile.contents.push_back(TileContent{ typeID, instanceAttribute, something, "" });
+            }
             break;
         }
 
         case ObjectInstanceAttributes::POOLLIQUIDTYPE:
         {
-            uint32_t something = attributesValue[offset];
+            int something = attributesValue[offset];
             std::cout << "ObjectInstanceAttribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " has offset " << static_cast<int>(offset) << " and value " << static_cast<int>(something) << "\n";
 
+            if (something > 0) {
+                tile.contents.push_back(TileContent{ typeID, instanceAttribute, something, "" });
+            }
             break;
         }
 
         case ObjectInstanceAttributes::ABSTELEPORTDESTINATION:
         {
-            uint32_t something = attributesValue[offset];
+            int something = attributesValue[offset];
             std::cout << "ObjectInstanceAttribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " has offset " << static_cast<int>(offset) << " and value " << static_cast<int>(something) << "\n";
 
+            if (something > 0) {
+                tile.contents.push_back(TileContent{ typeID, instanceAttribute, something, "" });
+            }
             break;
         }
 
         case ObjectInstanceAttributes::RESPONSIBLE:
         {
-            uint32_t something = attributesValue[offset];
+            int something = attributesValue[offset];
             //std::cout << "ObjectInstanceAttribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " has offset " << static_cast<int>(offset) << " and value " << static_cast<int>(something) << "\n";
 
+            if (something > 0) {
+                tile.contents.push_back(TileContent{ typeID, instanceAttribute, something, "" });
+            }
             break;
         }
 
         case ObjectInstanceAttributes::REMAININGEXPIRETIME:
         {
-            uint32_t something = attributesValue[offset];
+            int something = attributesValue[offset];
             std::cout << "ObjectInstanceAttribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " has offset " << static_cast<int>(offset) << " and value " << static_cast<int>(something) << "\n";
 
+            if (something > 0) {
+                tile.contents.push_back(TileContent{ typeID, instanceAttribute, something, "" });
+            }
             break;
         }
 
         case ObjectInstanceAttributes::SAVEDEXPIRETIME:
         {
-            uint32_t something = attributesValue[offset];
+            int something = attributesValue[offset];
             std::cout << "ObjectInstanceAttribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " has offset " << static_cast<int>(offset) << " and value " << static_cast<int>(something) << "\n";
 
+            if (something > 0) {
+                tile.contents.push_back(TileContent{ typeID, instanceAttribute, something, "" });
+            }
             break;
         }
 
         case ObjectInstanceAttributes::REMAININGUSES:
         {
-            uint32_t something = attributesValue[offset];
+            int something = attributesValue[offset];
             std::cout << "ObjectInstanceAttribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " has offset " << static_cast<int>(offset) << " and value " << static_cast<int>(something) << "\n";
 
+            if (something > 0) {
+                tile.contents.push_back(TileContent{ typeID, instanceAttribute, something, "" });
+            }
             break;
         }
 

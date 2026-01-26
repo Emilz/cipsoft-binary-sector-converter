@@ -19,9 +19,9 @@ enum TILE_FLAG {
 
 
 struct TileContent {
-	uint16_t typeID;
+	int typeID;
 	ObjectInstanceAttributes kind;
-	uint32_t valueNumber;
+	int valueNumber;
     std::string valueStr;
 };
 
