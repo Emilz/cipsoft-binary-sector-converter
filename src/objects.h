@@ -1,7 +1,11 @@
 #ifndef OBJECTS_FILE_H
 #define OBJECTS_FILE_H
 
-#include "pch.h"
+#include <cstdint>
+#include <vector>
+#include <string>
+#include <stdexcept>
+#include <bitset>
 
 const int MAXIMUM_OBJECTS = 5100;
 const int MAXIMUM_SPECIAL_OBJECTS = 49;

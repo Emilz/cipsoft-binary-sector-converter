@@ -2,7 +2,7 @@
 #ifndef READSTREAM_FILE_H
 #define READSTREAM_FILE_H
 
-#include "pch.h"
+#include <cstdint>
 
 class TReadStream {
 	public:

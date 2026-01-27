@@ -1,3 +1,5 @@
+
+#include "pch.h"
 #include "readstream.h"
 
 bool TReadStream::readFlag() {

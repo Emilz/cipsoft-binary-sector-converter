@@ -1,8 +1,10 @@
 #ifndef WRITESCRIPT_FILE_H
 #define WRITESCRIPT_FILE_H
 
-#include "pch.h"
-
+#include <cstdint>
+#include <vector>
+#include <string>
+#include <fstream>
 
 class TWriteScriptFile {
 public:

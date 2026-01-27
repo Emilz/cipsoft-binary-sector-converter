@@ -1,7 +1,9 @@
 #ifndef CONVERSIONLIST_FILE_H
 #define CONVERSIONLIST_FILE_H
 
-#include "pch.h"
+#include <cstdint>
+#include <vector>
+#include <string>
 
 const int INVALID_TYPE_ID = -1;
 

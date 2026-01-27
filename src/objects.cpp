@@ -1,3 +1,4 @@
+
 #include "objects.h"
 #include "readscriptfile.h"
 #include "stringutils.h"

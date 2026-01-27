@@ -1,7 +1,10 @@
 #ifndef READSCRIPT_FILE_H
 #define READSCRIPT_FILE_H
 
-#include "pch.h"
+#include <cstdint>
+#include <vector>
+#include <string>
+#include <fstream>
 
 class StreamBuffer
 {

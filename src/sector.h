@@ -1,7 +1,11 @@
 #ifndef SECTOR_H
 #define SECTOR_H
 
-#include "pch.h"
+#include <cstdint>
+#include <vector>
+#include <string>
+#include <stdexcept>
+
 #include "objects.h"
 
 static constexpr int TILES_X = 32;

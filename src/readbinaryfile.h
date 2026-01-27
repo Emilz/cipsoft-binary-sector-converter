@@ -1,6 +1,10 @@
 #ifndef READBINARY_FILE_H
 #define READBINARY_FILE_H
 
+#include <cstdint>
+#include <string>
+#include <fstream>
+
 #include "readstream.h"
 
 

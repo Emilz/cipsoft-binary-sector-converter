@@ -1,7 +1,7 @@
 #ifndef TEXTSECTORWRITER_H
 #define TEXTSECTORWRITER_H
 
-#include "pch.h"
+#include <string>
 
 #include "writescriptfile.h"
 #include "sector.h"

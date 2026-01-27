@@ -1,9 +1,9 @@
 #ifndef BINARYSECTORLOADER_H
 #define BINARYSECTORLOADER_H
 
-#include "pch.h"
-#include "readbinaryfile.h"
+#include <string>
 
+#include "readbinaryfile.h"
 
 #include "conversionlist.h"
 #include "objects.h"
