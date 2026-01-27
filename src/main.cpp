@@ -1,13 +1,43 @@
 // main.cpp : This file contains the 'main' function. Program execution begins and ends there.
 //
 
-#include "readbinaryfile.h"
 #include "conversionlist.h"
 #include "objects.h"
 #include "sector.h"
 
+#include "binarysectorloader.h"
+
 #include <iostream>
 #include <filesystem>
+
+
+bool parseSectorCustomFilename(const std::string& filename, SectorCoordinates& sectorCoordinates) {
+    size_t pos = 0;
+    size_t next;
+
+    // --- X ---
+    next = filename.find('-', pos);
+    if (next == std::string::npos) return false;
+    sectorCoordinates.sectorX = static_cast<uint16_t>(std::stoul(filename.substr(pos, next - pos), nullptr, 10));
+    pos = next + 1;
+
+    // --- Y ---
+    next = filename.find('-', pos);
+    if (next == std::string::npos) return false;
+    sectorCoordinates.sectorY = static_cast<uint16_t>(std::stoul(filename.substr(pos, next - pos), nullptr, 10));
+    pos = next + 1;
+
+    // --- Z (stop at first non-digit) ---
+    next = pos;
+    while (next < filename.size() && std::isdigit(filename[next])) {
+        ++next;
+    }
+    if (next == pos) return false;
+
+    sectorCoordinates.sectorZ = static_cast<uint8_t>(std::stoul(filename.substr(pos, next - pos), nullptr, 10));
+
+    return true;
+}
 
 
 int main() {
@@ -52,7 +82,9 @@ int main() {
 
     SectorCoordinates sectorCoordinates;
     Sector sector;
-    if (!parseSectorFilename(binarySectorFilename, sectorCoordinates)) {
+    BinarySectorLoader binaryLoader(conversionList, objects);
+
+    if (!BinarySectorLoader::parseBinarySectorFilename(binarySectorFilename, sectorCoordinates)) {
         std::cerr << "could not parse binary sector filename " << binarySectorFilename << "\n";
 
         // this is a fallback for development only, will be removed later
@@ -64,9 +96,8 @@ int main() {
     
     try {
         const std::filesystem::path binarySectorFilePath = inputPath / binarySectorFilename;
-        TReadBinaryFile sectorBinaryFile(binarySectorFilePath.string());
 
-        sector = FromBinaryFile(sectorBinaryFile, conversionList, objects, sectorCoordinates);
+        sector = binaryLoader.loadFromFile(binarySectorFilePath.string(), sectorCoordinates);
     }
     catch (const std::exception& e) {
         std::cerr << "error while parsing sector binary file " << binarySectorFilename << ": " << e.what() << "\n";

@@ -19,6 +19,7 @@
     </ProjectConfiguration>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="..\src\binarysectorloader.cpp" />
     <ClCompile Include="..\src\conversionlist.cpp" />
     <ClCompile Include="..\src\main.cpp" />
     <ClCompile Include="..\src\objects.cpp" />
@@ -30,6 +31,7 @@
     <ClCompile Include="..\src\sector.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="..\src\binarysectorloader.h" />
     <ClInclude Include="..\src\conversionlist.h" />
     <ClInclude Include="..\src\objects.h" />
     <ClInclude Include="..\src\readbinaryfile.h" />

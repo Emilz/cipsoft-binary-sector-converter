@@ -82,14 +82,8 @@ private:
 	std::vector<Tile> tiles;
 };
 
-bool parseSectorFilename(const std::string& filename, SectorCoordinates& sectorCoordinates);
-bool parseSectorCustomFilename(const std::string& filename, SectorCoordinates& sectorCoordinates);
 std::string generateSectorFilename(const SectorCoordinates& sectorCoordinates);
 
-Sector FromBinaryFile(TReadBinaryFile& stream, ConversionList& converisonList, Objects& objects, const SectorCoordinates& sectorCoordinates);
-
-TileContentNode readTileContentNode(TReadBinaryFile& stream, const Objects& objects, const ConversionList& conversionList);
-std::vector<TileContentNode> readTileContentList(TReadBinaryFile& stream, const Objects& objects, const ConversionList& conversionList);
 
 void GenerateScriptFile(Sector& sector, const std::string filename);
 
