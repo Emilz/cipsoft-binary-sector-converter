@@ -77,7 +77,7 @@ Sector BinarySectorLoader::fromBinaryFile(TReadBinaryFile& stream, const SectorC
 
             try
             {
-                std::cout << "read contents for tile(" << static_cast<int>(x) << "," << static_cast<int>(y) << ")" << "\n";
+                std::cout << "[DEBUG] read contents for tile(" << static_cast<int>(x) << "," << static_cast<int>(y) << ")" << "\n";
 
                 auto& tile = sector.at(x, y);
                 tile.contents = readTileContentList(stream);
@@ -135,7 +135,9 @@ TileContentNode BinarySectorLoader::readTileContentNode(TReadBinaryFile& stream)
 
         int something = attributesValue[offset];
 
-        std::cout << "ObjectInstanceAttribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " has value " << static_cast<int>(something) << "\n";
+        if (something > 0) {
+            std::cout << "[DEBUG] ObjectInstanceAttribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " has value " << static_cast<int>(something) << "\n";
+        }
 
         switch (instanceAttribute) {
         case ObjectInstanceAttributes::CONTENT:
@@ -282,7 +284,7 @@ TileContentNode BinarySectorLoader::readTileContentNode(TReadBinaryFile& stream)
         }
 
         default:
-            std::cout << "unknown instance attribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << "\n";
+            std::cout << "[WARNING] unknown instance attribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << "\n";
             break;
         }
     }

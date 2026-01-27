@@ -59,7 +59,7 @@ int main() {
     }
 
     if (filesToConvert.empty()) {
-        std::cerr << "no files to convert found in " << directoryToConvertPath.string() << "\n";
+        std::cerr << "[ERROR] no files to convert found in " << directoryToConvertPath.string() << "\n";
         return 1;
     }
 
@@ -77,7 +77,7 @@ int main() {
         conversionList.loadFromFile(conversionListPath.string());
     }
     catch (const std::exception& e) {
-        std::cerr << "error while reading " << conversionListFilename << " file: " << e.what() << "\n";
+        std::cerr << "[ERROR] error while reading " << conversionListFilename << " file: " << e.what() << "\n";
         return 1;
     }
 
@@ -86,7 +86,7 @@ int main() {
         objects.loadFromFile(objectsPath.string());
     }
     catch (const std::exception& e) {
-        std::cerr << "error while reading " << objectsFilename << " file: " << e.what() << "\n";
+        std::cerr << "[ERROR] error while reading " << objectsFilename << " file: " << e.what() << "\n";
         return 1;
     }
 
@@ -111,8 +111,8 @@ int main() {
 
             // this is a fallback for development only, will be removed later
             if (!parseSectorCustomFilename(binarySectorFilename, sectorCoordinates)) {
-                std::cerr << "could not parse custom binary sector filename " << binarySectorFilename << "\n";
-                return 1;
+                std::cerr << "[ERROR] could not parse custom binary sector filename " << binarySectorFilename << "\n";
+                continue;
             }
         }
 
@@ -123,8 +123,8 @@ int main() {
             sector = binaryLoader.loadFromFile(binarySectorFilePath.string(), sectorCoordinates);
         }
         catch (const std::exception& e) {
-            std::cerr << "error while parsing sector binary file " << binarySectorFilename << ": " << e.what() << "\n";
-            return 1;
+            std::cerr << "[ERROR] error while parsing sector binary file " << binarySectorFilename << ": " << e.what() << "\n";
+            continue;
         }
 
         const std::string outputFilename = TextSectorWriter::generateSectorFilename(sectorCoordinates);
@@ -135,8 +135,8 @@ int main() {
             textSectorWriter.writeSectorToTextFile(sector, textSectorFilePath.string());
         }
         catch (const std::exception& e) {
-            std::cerr << "error while writting sector text file " << outputFilename << ": " << e.what() << "\n";
-            return 1;
+            std::cerr << "[ERROR] error while writting sector text file " << outputFilename << ": " << e.what() << "\n";
+            continue;
         }
     }
 }
