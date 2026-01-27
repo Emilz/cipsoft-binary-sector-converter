@@ -41,8 +41,8 @@ Sector BinarySectorLoader::fromBinaryFile(TReadBinaryFile& stream, const SectorC
     // this byte looks to have the value of the flags that will be present on the tile header
     uint8_t unknownByte = stream.readByte(); // unknown byte
 
-    for (int y = 0; y < TILES_Y; ++y) {
-        for (int x = 0; x < TILES_X; ++x) {
+    for (int x = 0; x < TILES_X; ++x) {
+        for (int y = 0; y < TILES_Y; ++y) {
             uint8_t tileFlags = stream.readByte();
             auto& tile = sector.at(x, y);
             tile.flags |= tileFlags;
