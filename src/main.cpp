@@ -6,6 +6,7 @@
 #include "sector.h"
 
 #include "binarysectorloader.h"
+#include "textsectorwriter.h"
 
 #include <iostream>
 #include <filesystem>
@@ -82,7 +83,7 @@ int main() {
 
     SectorCoordinates sectorCoordinates;
     Sector sector;
-    BinarySectorLoader binaryLoader(conversionList, objects);
+    
 
     if (!BinarySectorLoader::parseBinarySectorFilename(binarySectorFilename, sectorCoordinates)) {
         std::cerr << "could not parse binary sector filename " << binarySectorFilename << "\n";
@@ -97,6 +98,7 @@ int main() {
     try {
         const std::filesystem::path binarySectorFilePath = inputPath / binarySectorFilename;
 
+        BinarySectorLoader binaryLoader(conversionList, objects);
         sector = binaryLoader.loadFromFile(binarySectorFilePath.string(), sectorCoordinates);
     }
     catch (const std::exception& e) {
@@ -104,10 +106,12 @@ int main() {
         return 1;
     }
 
-    const std::string outputFilename = generateSectorFilename(sectorCoordinates);
+    const std::string outputFilename = TextSectorWriter::generateSectorFilename(sectorCoordinates);
     try {
         const std::filesystem::path textSectorFilePath = inputPath / outputFilename;
-        GenerateScriptFile(sector, textSectorFilePath.string());
+
+        TextSectorWriter textSectorWriter;
+        textSectorWriter.writeSectorToTextFile(sector, textSectorFilePath.string());
     }
     catch (const std::exception& e) {
         std::cerr << "error while writting sector text file " << outputFilename << ": " << e.what() << "\n";

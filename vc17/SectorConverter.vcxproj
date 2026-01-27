@@ -27,8 +27,8 @@
     <ClCompile Include="..\src\readscriptfile.cpp" />
     <ClCompile Include="..\src\readstream.cpp" />
     <ClCompile Include="..\src\stringutils.cpp" />
+    <ClCompile Include="..\src\textsectorwriter.cpp" />
     <ClCompile Include="..\src\writescriptfile.cpp" />
-    <ClCompile Include="..\src\sector.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\src\binarysectorloader.h" />
@@ -40,6 +40,7 @@
     <ClInclude Include="..\src\pch.h" />
     <ClInclude Include="..\src\sector.h" />
     <ClInclude Include="..\src\stringutils.h" />
+    <ClInclude Include="..\src\textsectorwriter.h" />
     <ClInclude Include="..\src\writescriptfile.h" />
   </ItemGroup>
   <PropertyGroup Label="Globals">

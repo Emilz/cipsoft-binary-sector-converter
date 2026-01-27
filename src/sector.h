@@ -2,10 +2,6 @@
 #define SECTOR_H
 
 #include "pch.h"
-#include "readstream.h"
-#include "readbinaryfile.h"
-#include "writescriptfile.h"
-#include "conversionlist.h"
 #include "objects.h"
 
 static constexpr int TILES_X = 32;
@@ -81,16 +77,6 @@ public:
 private:
 	std::vector<Tile> tiles;
 };
-
-std::string generateSectorFilename(const SectorCoordinates& sectorCoordinates);
-
-
-void GenerateScriptFile(Sector& sector, const std::string filename);
-
-void writeTileFlags(TWriteScriptFile& scriptFile, Tile& tile);
-void writeNode(TWriteScriptFile& scriptFile, const TileContentNode& tile);
-
-
 
 
 #endif
