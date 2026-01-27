@@ -1,8 +1,8 @@
 
 #include "conversionlist.h"
 
-ConversionList::ConversionList(const std::string& fileNamePath) {
-	loadFromFile(fileNamePath);
+ConversionList::ConversionList() {
+
 }
 
 void ConversionList::loadFromFile(const std::string& fileNamePath) {

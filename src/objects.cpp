@@ -45,9 +45,9 @@ int TypeAttributeFromString(std::string name) {
     return typeAttribute;
 }
 
-Objects::Objects(const std::string& fileNamePath) : 
+Objects::Objects() : 
     objects(MAXIMUM_OBJECTS), specialObjects(MAXIMUM_SPECIAL_OBJECTS) {
-    loadFromFile(fileNamePath);
+
 }
 
 void Objects::loadFromFile(const std::string& fileNamePath) {

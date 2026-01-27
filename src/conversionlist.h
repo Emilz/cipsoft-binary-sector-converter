@@ -7,8 +7,7 @@ const int INVALID_TYPE_ID = -1;
 
 class ConversionList {
 public:
-	ConversionList() = default;
-	ConversionList(const std::string& fileNamePath);
+	ConversionList();
 	~ConversionList() = default;
 
 	void loadFromFile(const std::string& fileNamePath);

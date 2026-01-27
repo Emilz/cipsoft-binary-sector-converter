@@ -117,10 +117,18 @@ Sector FromBinaryFile(TReadBinaryFile& stream, ConversionList& conversionList, O
             // put back the byte for reading contents
             stream.unreadByte(); 
 
-            std::cout << "read contents for tile(" << static_cast<int>(x) << "," << static_cast<int>(y) << ")" << "\n";
+            try
+            {
+                std::cout << "read contents for tile(" << static_cast<int>(x) << "," << static_cast<int>(y) << ")" << "\n";
 
-            auto& tile = sector.at(x, y);
-            tile.contents = readTileContentList(stream, objects, conversionList);
+                auto& tile = sector.at(x, y);
+                tile.contents = readTileContentList(stream, objects, conversionList);
+            }
+            catch (const std::exception& e)
+            {
+                std::cerr << "error while reading contents for tile(" << static_cast<int>(x) << "," << static_cast<int>(y) << "): " << e.what() << "\n";
+            }
+            
         }
     }
 
@@ -332,10 +340,10 @@ std::vector<TileContentNode> readTileContentList(TReadBinaryFile& stream, const 
     while (!stream.eof()) {
         uint8_t firstContentByte = stream.readByte();
         if (firstContentByte == END_OF_CONTENT_BYTE) {
-            // no contents
             break;
         }
-        // put back the byte for reading content node
+
+        // put back the byte for reading tile content node
         stream.unreadByte();
 
         TileContentNode contentNode = readTileContentNode(stream, objects, conversionList);

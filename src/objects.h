@@ -507,8 +507,7 @@ public:
 
 class Objects {
 public:
-	Objects() = default;
-	Objects(const std::string& fileNamePath);
+	Objects();
 	~Objects() = default;
 
 	void loadFromFile(const std::string& fileNamePath);
