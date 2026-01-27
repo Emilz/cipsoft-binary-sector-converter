@@ -40,10 +40,16 @@ struct Tile {
 	std::vector<TileContentNode> contents;
 };
 
+struct SectorCoordinates {
+	uint16_t sectorX = 0;
+	uint16_t sectorY = 0;
+	uint8_t sectorZ = 0;
+};
+
 class Sector {
 public:
-	Sector(uint16_t x, uint16_t y, uint8_t z)
-		: sectorX(x), sectorY(y), sectorZ(z), tiles(TILES_X* TILES_Y) {
+	Sector(const SectorCoordinates& sectorCoordinates)
+		: coordinates(sectorCoordinates), tiles(TILES_X* TILES_Y) {
 
 		for (int yy = 0; yy < TILES_Y; ++yy) {
 			for (int xx = 0; xx < TILES_X; ++xx) {
@@ -70,19 +76,17 @@ public:
 		return tiles[static_cast<size_t>(y) * TILES_X + static_cast<size_t>(x)];
 	}
 
-	uint16_t sectorX;
-	uint16_t sectorY;
-	uint8_t sectorZ;
+	SectorCoordinates coordinates;
 
 private:
 	std::vector<Tile> tiles;
 };
 
-bool parseFilename(const std::string& filename, uint16_t& sectorX, uint16_t& sectorY, uint8_t& sectorZ);
-bool parseCustomFilename(const std::string& filename, uint16_t& sectorX, uint16_t& sectorY, uint8_t& sectorZ);
-std::string generateFilename(const Sector& sector);
+bool parseSectorFilename(const std::string& filename, SectorCoordinates& sectorCoordinates);
+bool parseSectorCustomFilename(const std::string& filename, SectorCoordinates& sectorCoordinates);
+std::string generateSectorFilename(const SectorCoordinates& sectorCoordinates);
 
-Sector FromBinaryFile(TReadBinaryFile& stream, ConversionList& converisonList, Objects& objects, uint16_t sectorX, uint16_t sectorY, uint8_t sectorZ);
+Sector FromBinaryFile(TReadBinaryFile& stream, ConversionList& converisonList, Objects& objects, const SectorCoordinates& sectorCoordinates);
 
 TileContentNode readTileContentNode(TReadBinaryFile& stream, const Objects& objects, const ConversionList& conversionList);
 std::vector<TileContentNode> readTileContentList(TReadBinaryFile& stream, const Objects& objects, const ConversionList& conversionList);

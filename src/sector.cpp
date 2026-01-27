@@ -18,11 +18,11 @@ std::string tileFlagToString(uint8_t flag) {
     }
 }
 
-std::string generateFilename(const Sector& sector) {
-    return std::format("{:04}", sector.sectorX) + "-" + std::format("{:04}", sector.sectorY) + "-" + std::format("{:02}", sector.sectorZ) + ".sec";
+std::string generateSectorFilename(const SectorCoordinates& sectorCoordinates) {
+    return std::format("{:04}", sectorCoordinates.sectorX) + "-" + std::format("{:04}", sectorCoordinates.sectorY) + "-" + std::format("{:02}", sectorCoordinates.sectorZ) + ".sec";
 }
 
-bool parseFilename(const std::string& filename, uint16_t& sectorX, uint16_t& sectorY, uint8_t& sectorZ) {
+bool parseSectorFilename(const std::string& filename, SectorCoordinates& sectorCoordinates) {
     static const int expectedLength = 11; // 3 chars for X, 3 chars for Y, 1 char for Z, 4 chars for ext
 
     if (filename.length() != expectedLength) {
@@ -33,27 +33,27 @@ bool parseFilename(const std::string& filename, uint16_t& sectorX, uint16_t& sec
     const std::string y = filename.substr(3, 3);
     const std::string z = filename.substr(6, 1);
 
-    sectorX = static_cast<uint16_t>(std::stoul(x, nullptr, 16));
-    sectorY = static_cast<uint16_t>(std::stoul(y, nullptr, 16));
-    sectorZ = static_cast<uint8_t>(std::stoul(z, nullptr, 16));
+    sectorCoordinates.sectorX = static_cast<uint16_t>(std::stoul(x, nullptr, 16));
+    sectorCoordinates.sectorY = static_cast<uint16_t>(std::stoul(y, nullptr, 16));
+    sectorCoordinates.sectorZ = static_cast<uint8_t>(std::stoul(z, nullptr, 16));
 
     return true;
 }
 
-bool parseCustomFilename(const std::string& filename, uint16_t& sectorX, uint16_t& sectorY, uint8_t& sectorZ) {
+bool parseSectorCustomFilename(const std::string& filename, SectorCoordinates& sectorCoordinates) {
     size_t pos = 0;
     size_t next;
 
     // --- X ---
     next = filename.find('-', pos);
     if (next == std::string::npos) return false;
-    sectorX = static_cast<uint16_t>(std::stoul(filename.substr(pos, next - pos), nullptr, 10));
+    sectorCoordinates.sectorX = static_cast<uint16_t>(std::stoul(filename.substr(pos, next - pos), nullptr, 10));
     pos = next + 1;
 
     // --- Y ---
     next = filename.find('-', pos);
     if (next == std::string::npos) return false;
-    sectorY = static_cast<uint16_t>(std::stoul(filename.substr(pos, next - pos), nullptr, 10));
+    sectorCoordinates. sectorY = static_cast<uint16_t>(std::stoul(filename.substr(pos, next - pos), nullptr, 10));
     pos = next + 1;
 
     // --- Z (stop at first non-digit) ---
@@ -63,22 +63,22 @@ bool parseCustomFilename(const std::string& filename, uint16_t& sectorX, uint16_
     }
     if (next == pos) return false;
 
-    sectorZ = static_cast<uint8_t>(std::stoul(filename.substr(pos, next - pos), nullptr, 10));
+    sectorCoordinates.sectorZ = static_cast<uint8_t>(std::stoul(filename.substr(pos, next - pos), nullptr, 10));
 
     return true;
 }
 
 
-std::string generateSectorDescription(const Sector& sector)
+std::string generateSectorDescription(const SectorCoordinates& sectorCoordinates)
 {
-    return std::to_string(sector.sectorX) + "/" + std::to_string(sector.sectorY) + "/" + std::to_string(sector.sectorZ);
+    return std::to_string(sectorCoordinates.sectorX) + "/" + std::to_string(sectorCoordinates.sectorY) + "/" + std::to_string(sectorCoordinates.sectorZ);
 }
 
-Sector FromBinaryFile(TReadBinaryFile& stream, ConversionList& conversionList, Objects& objects, uint16_t sectorX, uint16_t sectorY, uint8_t sectorZ) {
+Sector FromBinaryFile(TReadBinaryFile& stream, ConversionList& conversionList, Objects& objects, const SectorCoordinates& sectorCoordinates) {
     static const uint8_t SKIP_TILES_BYTE = 0xFE;
     static const uint8_t TILE_DELIMITER_BYTE = 0xFF;
     
-    Sector sector(sectorX, sectorY, sectorZ);
+    Sector sector(sectorCoordinates);
 
     // this byte looks to have the value of the flags that will be present on the tile header
     uint8_t unknownByte = stream.readByte(); // unknown byte
@@ -359,7 +359,7 @@ void GenerateScriptFile(Sector& sector, const std::string filename) {
 
     scriptFile.writeText("# Tibia - graphical Multi-User-Dungeon");
     scriptFile.writeLn();
-    scriptFile.writeText("# Data for sector " + generateSectorDescription(sector));
+    scriptFile.writeText("# Data for sector " + generateSectorDescription(sector.coordinates));
     scriptFile.writeLn();
     scriptFile.writeLn();
 

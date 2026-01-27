@@ -50,18 +50,16 @@ int main() {
     const std::string sampleFilename = "1038-989-13_binE.sec"; //String and ChestQuestNumber  
 
 
-    uint16_t sectorX = 0;
-    uint16_t sectorY = 0;
-    uint8_t sectorZ = 0;
-    if (!parseFilename(sampleFilename, sectorX, sectorY, sectorZ)) {
-        parseCustomFilename(sampleFilename, sectorX, sectorY, sectorZ);
+    SectorCoordinates sectorCoordinates;
+    if (!parseSectorFilename(sampleFilename, sectorCoordinates)) {
+        parseSectorCustomFilename(sampleFilename, sectorCoordinates);
     }
     
     try {
         TReadBinaryFile f;
         f.open(inputPath.string() + "\\" + sampleFilename);
-        Sector sector = FromBinaryFile(f, conversionList, objects, sectorX, sectorY, sectorZ);
-        const std::string outputFilename = inputPath.string() + "\\" + generateFilename(sector);
+        Sector sector = FromBinaryFile(f, conversionList, objects, sectorCoordinates);
+        const std::string outputFilename = inputPath.string() + "\\" + generateSectorFilename(sectorCoordinates);
 
         GenerateScriptFile(sector, outputFilename);
 
