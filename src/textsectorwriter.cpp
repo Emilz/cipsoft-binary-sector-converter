@@ -1,9 +1,7 @@
 
 #include "textsectorwriter.h"
 
-
 #include <format>
-#include <iostream>
 
 
 std::string tileFlagToString(uint8_t flag) {
