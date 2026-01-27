@@ -74,7 +74,7 @@ std::string generateSectorDescription(const Sector& sector)
     return std::to_string(sector.sectorX) + "/" + std::to_string(sector.sectorY) + "/" + std::to_string(sector.sectorZ);
 }
 
-Sector FromBinaryFile(TReadBinaryFile& stream, ConversionList& converisonList, Objects& objects, uint16_t sectorX, uint16_t sectorY, uint8_t sectorZ) {
+Sector FromBinaryFile(TReadBinaryFile& stream, ConversionList& conversionList, Objects& objects, uint16_t sectorX, uint16_t sectorY, uint8_t sectorZ) {
     static const uint8_t SKIP_TILES_BYTE = 0xFE;
     static const uint8_t TILE_DELIMITER_BYTE = 0xFF;
     
@@ -98,49 +98,45 @@ Sector FromBinaryFile(TReadBinaryFile& stream, ConversionList& converisonList, O
     for (int y = 0; y < TILES_Y; ++y) {
         for (int x = 0; x < TILES_X; ++x) {
 
-            while (!stream.eof()) {
-
-                if (skipCount > 0) {
-                    --skipCount;
-                    break;
-                }
-
-                uint8_t controlByte = stream.readByte();
-                if (controlByte == SKIP_TILES_BYTE) {
-                    // read the amount of tiles to skip, the max value is 0xFE
-                    skipCount = static_cast<int>(stream.readByte());
-                    break;
-                }
-
-                if (controlByte == TILE_DELIMITER_BYTE) {
-                    break;
-                }
-
-                // put back the byte for reading contents
-                stream.unreadByte(); 
-
-                std::cout << "read contents for tile(" << x << "," << y << ")" << "\n";
-                auto tileContents = readTileContents(stream, objects, converisonList);
-
-                auto& tile = sector.at(x, y);
-                tile.contents = std::move(tileContents);
+            if (skipCount > 0) {
+                --skipCount;
+                break;
             }
-            
+
+            uint8_t controlByte = stream.readByte();
+            if (controlByte == SKIP_TILES_BYTE) {
+                // read the amount of tiles to skip, the max value is 0xFE
+                skipCount = static_cast<int>(stream.readByte());
+                break;
+            }
+
+            if (controlByte == TILE_DELIMITER_BYTE) {
+                break;
+            }
+
+            // put back the byte for reading contents
+            stream.unreadByte(); 
+
+            std::cout << "read contents for tile(" << static_cast<int>(x) << "," << static_cast<int>(y) << ")" << "\n";
+
+            auto& tile = sector.at(x, y);
+            tile.contents = readTileContentList(stream, objects, conversionList);
         }
     }
 
     return sector;
 }
 
-std::vector<TileContent> readTileContents(TReadBinaryFile& stream, const Objects& objects, const ConversionList& conversionList) {
+TileContentNode readTileContentNode(TReadBinaryFile& stream, const Objects& objects, const ConversionList& conversionList) {
     static const uint8_t END_OF_CONTENT_BYTE = 0xFF;
     static const int ATTRIBUTES_COUNT = 2;
-    std::vector<TileContent> contents;
+    
+    TileContentNode content;
 
     uint8_t firstContentByte = stream.readByte();
     if (firstContentByte == END_OF_CONTENT_BYTE) {
-        // no contents
-        return contents;
+        // no content
+        return content;
     }
 
     uint8_t group = firstContentByte;
@@ -151,6 +147,8 @@ std::vector<TileContent> readTileContents(TReadBinaryFile& stream, const Objects
         throw std::runtime_error("Unknown typeID for group " + std::to_string(group) + " number " + std::to_string(number));
     }
 
+    content.typeID = typeID;
+
     int attributesValue[ATTRIBUTES_COUNT];
     for (int i = 0; i < ATTRIBUTES_COUNT; ++i) {
         attributesValue[i] = static_cast<int>(stream.readQuad());
@@ -159,8 +157,7 @@ std::vector<TileContent> readTileContents(TReadBinaryFile& stream, const Objects
     const Object& object = objects.getObjectByTypeID(static_cast<uint32_t>(typeID));
 
     if (!object.hasInstanceAttributes()) {
-        contents.emplace_back(typeID);
-        return contents;
+        return content;
     }
 
     for (int i = 0; i < OBJECT_INSTANCE_ATTRIBUTE_COUNT; ++i) {
@@ -170,38 +167,29 @@ std::vector<TileContent> readTileContents(TReadBinaryFile& stream, const Objects
             continue;
         }
 
+        int something = attributesValue[offset];
+
+        std::cout << "ObjectInstanceAttribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " has value " << static_cast<int>(something) << "\n";
+
         switch (instanceAttribute) {
         case ObjectInstanceAttributes::CONTENT:
         {
-            int something = attributesValue[offset];
-            std::cout << "ObjectInstanceAttribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " has value " << static_cast<int>(something) << "\n";
-            
-            contents.emplace_back(typeID);
-            auto nestedContents = readTileContents(stream, objects, conversionList);
-
-            contents.reserve(contents.size() + nestedContents.size());
-            contents.insert(contents.end(),std::make_move_iterator(nestedContents.begin()), std::make_move_iterator(nestedContents.end()));
+            content.children = readTileContentList(stream, objects, conversionList);
             break;
         }
 
         case ObjectInstanceAttributes::CHESTQUESTNUMBER:
         {
-            int something = attributesValue[offset];
-            std::cout << "ObjectInstanceAttribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " has offset " << static_cast<int>(offset) << " and value " << static_cast<int>(something) << "\n";
-
             if (something > 0) {
-                contents.emplace_back(typeID, instanceAttribute, something);
+                content.attributes.push_back({ instanceAttribute, something });
             }
             break;
         }
 
         case ObjectInstanceAttributes::AMOUNT:
         {
-            int something = attributesValue[offset];
-            std::cout << "ObjectInstanceAttribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " has offset " << static_cast<int>(offset) << " and value " << static_cast<int>(something) << "\n";
-
             if (something > 0) {
-                contents.emplace_back(typeID, instanceAttribute, something);
+                content.attributes.push_back({ instanceAttribute, something });
             }
 
             break;
@@ -209,11 +197,8 @@ std::vector<TileContent> readTileContents(TReadBinaryFile& stream, const Objects
 
         case ObjectInstanceAttributes::KEYNUMBER:
         {
-            int something = attributesValue[offset];
-            std::cout << "ObjectInstanceAttribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " has offset " << static_cast<int>(offset) << " and value " << static_cast<int>(something) << "\n";
-
             if (something > 0) {
-                contents.emplace_back(typeID, instanceAttribute, something);
+                content.attributes.push_back({ instanceAttribute, something });
             }
 
             break;
@@ -221,153 +206,111 @@ std::vector<TileContent> readTileContents(TReadBinaryFile& stream, const Objects
 
         case ObjectInstanceAttributes::KEYHOLENUMBER:
         {
-            int something = attributesValue[offset];
-            std::cout << "ObjectInstanceAttribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " has offset " << static_cast<int>(offset) << " and value " << static_cast<int>(something) << "\n";
-
             if (something > 0) {
-                contents.emplace_back(typeID, instanceAttribute, something);
+                content.attributes.push_back({ instanceAttribute, something });
             }
             break;
         }
 
         case ObjectInstanceAttributes::DOORLEVEL:
         {
-            int something = attributesValue[offset];
-            std::cout << "ObjectInstanceAttribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " has offset " << static_cast<int>(offset) << " and value " << static_cast<int>(something) << "\n";
-
             if (something > 0) {
-                contents.emplace_back(typeID, instanceAttribute, something);
+                content.attributes.push_back({ instanceAttribute, something });
             }
             break;
         }
 
         case ObjectInstanceAttributes::DOORQUESTNUMBER:
         {
-            int something = attributesValue[offset];
-            std::cout << "ObjectInstanceAttribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " has offset " << static_cast<int>(offset) << " and value " << static_cast<int>(something) << "\n";
-
             if (something > 0) {
-                contents.emplace_back(typeID, instanceAttribute, something);
+                content.attributes.push_back({ instanceAttribute, something });
             }
             break;
         }
 
         case ObjectInstanceAttributes::DOORQUESTVALUE:
         {
-            int something = attributesValue[offset];
-            std::cout << "ObjectInstanceAttribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " has offset " << static_cast<int>(offset) << " and value " << static_cast<int>(something) << "\n";
-
             if (something > 0) {
-                contents.emplace_back(typeID, instanceAttribute, something);
+                content.attributes.push_back({ instanceAttribute, something });
             }
             break;
         }
 
         case ObjectInstanceAttributes::CHARGES:
         {
-            int something = attributesValue[offset];
-            std::cout << "ObjectInstanceAttribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " has offset " << static_cast<int>(offset) << " and value " << static_cast<int>(something) << "\n";
-
             if (something > 0) {
-                contents.emplace_back(typeID, instanceAttribute, something);
+                content.attributes.push_back({ instanceAttribute, something });
             }
             break;
         }
 
         case ObjectInstanceAttributes::TEXTSTRING:
         {
-            int something = attributesValue[offset];
-            std::cout << "ObjectInstanceAttribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " has offset " << static_cast<int>(offset) << " and value " << static_cast<int>(something) << "\n";
-
             std::string text = stream.readCString();
-            contents.emplace_back(typeID, ObjectInstanceAttributes::TEXTSTRING, text);
+            content.attributes.push_back({ instanceAttribute, 0, text });
             break;
         }
 
         case ObjectInstanceAttributes::EDITOR:
         {
-            int something = attributesValue[offset];
-            std::cout << "ObjectInstanceAttribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " has offset " << static_cast<int>(offset) << " and value " << static_cast<int>(something) << "\n";
-
             if (something > 0) {
-                contents.emplace_back(typeID, instanceAttribute, something);
+                content.attributes.push_back({ instanceAttribute, something });
             }
             break;
         }
 
         case ObjectInstanceAttributes::CONTAINERLIQUIDTYPE:
         {
-            int something = attributesValue[offset];
-            std::cout << "ObjectInstanceAttribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " has offset " << static_cast<int>(offset) << " and value " << static_cast<int>(something) << "\n";
-
             if (something > 0) {
-                contents.emplace_back(typeID, instanceAttribute, something);
+                content.attributes.push_back({ instanceAttribute, something });
             }
             break;
         }
 
         case ObjectInstanceAttributes::POOLLIQUIDTYPE:
         {
-            int something = attributesValue[offset];
-            std::cout << "ObjectInstanceAttribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " has offset " << static_cast<int>(offset) << " and value " << static_cast<int>(something) << "\n";
-
             if (something > 0) {
-                contents.emplace_back(typeID, instanceAttribute, something);
+                content.attributes.push_back({ instanceAttribute, something });
             }
             break;
         }
 
         case ObjectInstanceAttributes::ABSTELEPORTDESTINATION:
         {
-            int something = attributesValue[offset];
-            std::cout << "ObjectInstanceAttribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " has offset " << static_cast<int>(offset) << " and value " << static_cast<int>(something) << "\n";
-
             if (something > 0) {
-                contents.emplace_back(typeID, instanceAttribute, something);
+                content.attributes.push_back({ instanceAttribute, something });
             }
             break;
         }
 
         case ObjectInstanceAttributes::RESPONSIBLE:
         {
-            int something = attributesValue[offset];
-            //std::cout << "ObjectInstanceAttribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " has offset " << static_cast<int>(offset) << " and value " << static_cast<int>(something) << "\n";
-
             if (something > 0) {
-                contents.emplace_back(typeID, instanceAttribute, something);
+                content.attributes.push_back({ instanceAttribute, something });
             }
             break;
         }
 
         case ObjectInstanceAttributes::REMAININGEXPIRETIME:
         {
-            int something = attributesValue[offset];
-            std::cout << "ObjectInstanceAttribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " has offset " << static_cast<int>(offset) << " and value " << static_cast<int>(something) << "\n";
-
             if (something > 0) {
-                contents.emplace_back(typeID, instanceAttribute, something);
+                content.attributes.push_back({ instanceAttribute, something });
             }
             break;
         }
 
         case ObjectInstanceAttributes::SAVEDEXPIRETIME:
         {
-            int something = attributesValue[offset];
-            std::cout << "ObjectInstanceAttribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " has offset " << static_cast<int>(offset) << " and value " << static_cast<int>(something) << "\n";
-
             if (something > 0) {
-                contents.emplace_back(typeID, instanceAttribute, something);
+                content.attributes.push_back({ instanceAttribute, something });
             }
             break;
         }
 
         case ObjectInstanceAttributes::REMAININGUSES:
         {
-            int something = attributesValue[offset];
-            std::cout << "ObjectInstanceAttribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " has offset " << static_cast<int>(offset) << " and value " << static_cast<int>(something) << "\n";
-
             if (something > 0) {
-                contents.emplace_back(typeID, instanceAttribute, something);
+                content.attributes.push_back({ instanceAttribute, something });
             }
             break;
         }
@@ -378,8 +321,29 @@ std::vector<TileContent> readTileContents(TReadBinaryFile& stream, const Objects
         }
     }
 
+    return content;
+}
+
+std::vector<TileContentNode> readTileContentList(TReadBinaryFile& stream, const Objects& objects, const ConversionList& conversionList) {
+    static const uint8_t END_OF_CONTENT_BYTE = 0xFF;
+
+    std::vector<TileContentNode> contents;
+
+    while (!stream.eof()) {
+        uint8_t firstContentByte = stream.readByte();
+        if (firstContentByte == END_OF_CONTENT_BYTE) {
+            // no contents
+            break;
+        }
+        // put back the byte for reading content node
+        stream.unreadByte();
+
+        TileContentNode contentNode = readTileContentNode(stream, objects, conversionList);
+        contents.emplace_back(std::move(contentNode));
+    }
     return contents;
 }
+
 
 void GenerateScriptFile(Sector& sector, const std::string filename) {
     TWriteScriptFile scriptFile;
@@ -397,80 +361,15 @@ void GenerateScriptFile(Sector& sector, const std::string filename) {
 
             bool firstFlag = true;
             if (!tile.contents.empty()) {
-                const uint8_t tileCoordinates[2] = { tile.x, tile.y };
-                scriptFile.writeBytesequence(tileCoordinates, 2);
-                scriptFile.writeText(": ");
 
-                if (tile.flags & TILE_FLAG_REFRESH) {
-                    if (!firstFlag) {
-                        scriptFile.writeText(", ");
-                    }
-
-                    scriptFile.writeText("Refresh");
-                    firstFlag = false;
-                }
-
-                if (tile.flags & TILE_FLAG_NO_LOGOUT) {
-                    if (!firstFlag) {
-                        scriptFile.writeText(", ");
-                    }
-
-                    scriptFile.writeText("NoLogout");
-                    firstFlag = false;
-                }
-
-                if (tile.flags & TILE_FLAG_PROTECTION_ZONE) {
-                    if (!firstFlag) {
-                        scriptFile.writeText(", ");
-                    }
-
-                    scriptFile.writeText("ProtectionZone");
-                    firstFlag = false;
-                }
-                
-                if (!firstFlag) {
-                    scriptFile.writeText(", ");
-                }
+                writeTileFlags(scriptFile, tile);
 
                 scriptFile.writeText("Content={");
-                for (size_t i = 0; i < tile.contents.size(); ++i) {
-                    const auto& content = tile.contents[i];
-
-                    if (content.kind == ObjectInstanceAttributes::AMOUNT) {
-                        scriptFile.writeText("Amount=");
-                        scriptFile.writeNumber(static_cast<int>(content.valueNumber));
-                    }
-                    else if (content.kind == ObjectInstanceAttributes::TEXTSTRING) {
-                        scriptFile.writeNumber(content.typeID);
-                        const std::string contentKind = " " + ObjectInstanceAttributeToString(content.kind) + "=";
-                        scriptFile.writeText(contentKind);
-                        scriptFile.writeString(content.valueStr);
-                    }
-                    else if (content.kind == ObjectInstanceAttributes::CHESTQUESTNUMBER) {
-                        scriptFile.writeNumber(content.typeID);
-                        const std::string contentKind = " " + ObjectInstanceAttributeToString(content.kind) + "=";
-                        scriptFile.writeText(contentKind);
-                        scriptFile.writeNumber(static_cast<int>(content.valueNumber));
-                    }
-                    else if (content.kind == ObjectInstanceAttributes::DOORQUESTNUMBER) {
-                        scriptFile.writeNumber(content.typeID);
-                        const std::string contentKind = " " + ObjectInstanceAttributeToString(content.kind) + "=";
-                        scriptFile.writeText(contentKind);
-                        scriptFile.writeNumber(static_cast<int>(content.valueNumber));
-                    }
-                    else if (content.kind == ObjectInstanceAttributes::DOORQUESTVALUE) {
-                        scriptFile.writeNumber(content.typeID);
-                        const std::string contentKind = " " + ObjectInstanceAttributeToString(content.kind) + "=";
-                        scriptFile.writeText(contentKind);
-                        scriptFile.writeNumber(static_cast<int>(content.valueNumber));
-                    }
-                    else {
-                        scriptFile.writeNumber(content.typeID);
-                    }
-
-                    if (i < tile.contents.size() - 1) {
+                for (int i = 0; i < tile.contents.size(); ++i) {
+                    if (i > 0) {
                         scriptFile.writeText(", ");
                     }
+                    writeNode(scriptFile, tile.contents[i]);
                 }
                 scriptFile.writeText("}");
 
@@ -481,4 +380,78 @@ void GenerateScriptFile(Sector& sector, const std::string filename) {
     }
 
     scriptFile.close();
+}
+
+void writeTileFlags(TWriteScriptFile& scriptFile, Tile& tile) {
+    bool firstFlag = true;
+    static const int COORDINATES_LENGTH = 2;
+    const uint8_t tileCoordinates[COORDINATES_LENGTH] = { tile.x, tile.y };
+
+
+    scriptFile.writeBytesequence(tileCoordinates, COORDINATES_LENGTH);
+    scriptFile.writeText(": ");
+
+    if (tile.flags & TILE_FLAG_REFRESH) {
+        if (!firstFlag) {
+            scriptFile.writeText(", ");
+        }
+
+        const std::string flagName = tileFlagToString(TILE_FLAG_REFRESH);
+        scriptFile.writeText(flagName);
+        firstFlag = false;
+    }
+
+    if (tile.flags & TILE_FLAG_NO_LOGOUT) {
+        if (!firstFlag) {
+            scriptFile.writeText(", ");
+        }
+
+        const std::string flagName = tileFlagToString(TILE_FLAG_NO_LOGOUT);
+        scriptFile.writeText(flagName);
+        firstFlag = false;
+    }
+
+    if (tile.flags & TILE_FLAG_PROTECTION_ZONE) {
+        if (!firstFlag) {
+            scriptFile.writeText(", ");
+        }
+
+        const std::string flagName = tileFlagToString(TILE_FLAG_PROTECTION_ZONE);
+        scriptFile.writeText(flagName);
+        firstFlag = false;
+    }
+
+    if (!firstFlag) {
+        scriptFile.writeText(", ");
+    }
+}
+
+void writeNode(TWriteScriptFile& scriptFile, const TileContentNode& tile) {
+
+    scriptFile.writeNumber(tile.typeID);
+    for (const auto& attribute : tile.attributes) {
+
+        const std::string attributeName = " " + ObjectInstanceAttributeToString(attribute.kind) + "=";
+        scriptFile.writeText(attributeName);
+
+        if (attribute.kind == ObjectInstanceAttributes::TEXTSTRING) {
+            scriptFile.writeString(attribute.valueStr);
+        }
+        else {
+            scriptFile.writeNumber(static_cast<int>(attribute.valueNumber));
+        }
+    }
+
+    if (!tile.children.empty()) {
+        scriptFile.writeText(" Content={");
+        for (size_t i = 0; i < tile.children.size(); ++i) {
+            if (i > 0) {
+                scriptFile.writeText(", ");
+            }
+
+            const auto& child = tile.children[i];
+            writeNode(scriptFile, child);
+        }
+        scriptFile.writeText("}");
+    }
 }
