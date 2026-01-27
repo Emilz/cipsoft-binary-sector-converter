@@ -48,8 +48,8 @@ struct SectorCoordinates {
 
 class Sector {
 public:
-	Sector(const SectorCoordinates& sectorCoordinates)
-		: coordinates(sectorCoordinates), tiles(TILES_X* TILES_Y) {
+	Sector()
+		: tiles(TILES_X* TILES_Y) {
 
 		for (int yy = 0; yy < TILES_Y; ++yy) {
 			for (int xx = 0; xx < TILES_X; ++xx) {

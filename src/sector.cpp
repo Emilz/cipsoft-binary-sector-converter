@@ -78,7 +78,8 @@ Sector FromBinaryFile(TReadBinaryFile& stream, ConversionList& conversionList, O
     static const uint8_t SKIP_TILES_BYTE = 0xFE;
     static const uint8_t TILE_DELIMITER_BYTE = 0xFF;
     
-    Sector sector(sectorCoordinates);
+    Sector sector;
+    sector.coordinates = sectorCoordinates;
 
     // this byte looks to have the value of the flags that will be present on the tile header
     uint8_t unknownByte = stream.readByte(); // unknown byte

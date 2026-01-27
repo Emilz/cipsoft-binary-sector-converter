@@ -2,6 +2,9 @@
 #include "pch.h"
 #include "readbinaryfile.h"
 
+TReadBinaryFile::TReadBinaryFile(const std::string& fileNamePath) {
+	open(fileNamePath);
+}
 
 TReadBinaryFile::~TReadBinaryFile() {
 	if (this->file.is_open()) {

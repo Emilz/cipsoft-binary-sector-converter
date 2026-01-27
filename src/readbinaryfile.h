@@ -7,6 +7,7 @@
 class TReadBinaryFile : public TReadStream {
 public:
 	TReadBinaryFile() = default;
+	TReadBinaryFile(const std::string& fileNamePath);
 	void open(const std::string& fileNamePath);
 	void close();
 	void error(const std::string& text);
