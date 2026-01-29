@@ -96,11 +96,18 @@ TileContentNode BinarySectorLoader::readTileContentNode(TReadBinaryFile& stream)
         const std::string groupStr = std::format("{}(0x{:02X})", static_cast<int>(group), static_cast<int>(group));
         const std::string  numberStr = std::format("{}(0x{:02X})", static_cast<int>(number), static_cast<int>(number));
 
-        throw std::runtime_error("Unknown typeID for group " + groupStr + " number " + numberStr + " filePos:" + stream.getPositionString());
+        throw std::runtime_error("Unknown typeID for group " + groupStr + " number " + numberStr + " filePos:" + stream.getPositionString() + " for file " + stream.fileNamePath + "\n");
+    }
+
+    if (typeID == 0 || typeID >= MAXIMUM_OBJECTS) {
+        const std::string groupStr = std::format("{}(0x{:02X})", static_cast<int>(group), static_cast<int>(group));
+        const std::string  numberStr = std::format("{}(0x{:02X})", static_cast<int>(number), static_cast<int>(number));
+
+        throw std::runtime_error("invalid typeID for group " + groupStr + " number " + numberStr + " filePos:" + stream.getPositionString() + " for file " + stream.fileNamePath + "\n");
     }
 
     content.typeID = typeID;
-
+    
     int attributesValue[ATTRIBUTES_COUNT];
     for (int i = 0; i < ATTRIBUTES_COUNT; ++i) {
         attributesValue[i] = static_cast<int>(stream.readQuad());
@@ -108,29 +115,48 @@ TileContentNode BinarySectorLoader::readTileContentNode(TReadBinaryFile& stream)
 
     const Object& object = objects.getObjectByTypeID(static_cast<uint32_t>(typeID));
 
+    if (object.hasFlag(LIQUIDPOOL)) {
+        const int originalAttribute0 = attributesValue[0];
+        const int originalAttribute1 = attributesValue[1];
+        attributesValue[1] = originalAttribute0;
+        attributesValue[0] = originalAttribute1;
+
+        int unknownData = stream.readQuad();
+
+        if (unknownData != 0) {
+            const std::string swappedStr = std::format("[0] from {} to {} and [1] from {} to {}", originalAttribute0, attributesValue[0], originalAttribute1, attributesValue[1]);
+
+            std::cout << "[DEBUG] swapped attributes for pool object(" << typeID << ") " << swappedStr << " at filePos: " << stream.getPositionString() << ", unknown extra attribute: " << unknownData << " for file " << stream.fileNamePath << "\n";
+        }
+        
+    }
+
     if (!object.hasInstanceAttributes()) {
         return content;
     }
 
-    for (int i = 0; i < OBJECT_INSTANCE_ATTRIBUTE_COUNT; ++i) {
+    // start from 1, because 0 is CONTENT and it will be handled later
+    for (int i = 1; i <= OBJECT_INSTANCE_ATTRIBUTE_COUNT; ++i) {
         const ObjectInstanceAttributes instanceAttribute = static_cast<ObjectInstanceAttributes>(i);
         const int offset = object.getInstanceAttributeOffset(instanceAttribute);
         if (offset == INVALID_INSTANCE_ATTRIBUTE_OFFSET) {
             continue;
         }
 
-        int something = attributesValue[offset];
+        int something = 0;
+        if (offset < ATTRIBUTES_COUNT) {
+            something = attributesValue[offset];
+        }
+        /*else {
+            std::cout << "[WARNING] instance attribute offset " << offset << " for " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " exceeds pre-read attributes count " << ATTRIBUTES_COUNT << ", reading from stream for file " << stream.fileNamePath << "\n";
+        }*/
+
 
         if (something > 0) {
             std::cout << "[DEBUG] ObjectInstanceAttribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " has value " << static_cast<int>(something) << "\n";
         }
 
         switch (instanceAttribute) {
-        case ObjectInstanceAttributes::CONTENT:
-        {
-            content.children = readTileContentList(stream);
-            break;
-        }
 
         case ObjectInstanceAttributes::CHESTQUESTNUMBER:
         {
@@ -273,6 +299,11 @@ TileContentNode BinarySectorLoader::readTileContentNode(TReadBinaryFile& stream)
             std::cout << "[WARNING] unknown instance attribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << "\n";
             break;
         }
+    }
+
+    const int offset = object.getInstanceAttributeOffset(ObjectInstanceAttributes::CONTENT);
+    if (offset != INVALID_INSTANCE_ATTRIBUTE_OFFSET) {
+        content.children = readTileContentList(stream);
     }
 
     return content;
