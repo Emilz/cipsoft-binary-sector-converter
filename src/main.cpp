@@ -44,6 +44,8 @@ bool parseSectorCustomFilename(const std::string& filename, SectorCoordinates& s
 int main() {
     const std::filesystem::path inputPath = std::filesystem::current_path();
 
+    const std::string sectorFileExtension = ".sec";
+
     const std::string directoryToConvert = "map.bak";
     const std::filesystem::path directoryToConvertPath = inputPath / directoryToConvert;
 
@@ -53,8 +55,13 @@ int main() {
     std::vector<std::filesystem::path> filesToConvert;
 
     for (auto& entry : std::filesystem::recursive_directory_iterator(directoryToConvertPath)) {
-        if(std::filesystem::is_regular_file(entry.path())) {
-            filesToConvert.emplace_back(entry.path());
+        if(!entry.is_regular_file()) {
+            continue;
+        }
+
+        const auto& path = entry.path();
+        if (path.extension() == sectorFileExtension) {
+            filesToConvert.emplace_back(path);
         }
     }
 
