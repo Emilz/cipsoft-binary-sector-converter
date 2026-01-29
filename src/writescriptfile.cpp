@@ -1,5 +1,5 @@
 #include "writescriptfile.h"
-
+#include <iomanip>
 
 TWriteScriptFile::~TWriteScriptFile() {
 	if (this->file.is_open()) {
@@ -115,7 +115,7 @@ void TWriteScriptFile::writeBytesequence(const uint8_t* sequence, int length) {
 			file.put('-');
 		}
 		// print as number, not char
-		file << static_cast<unsigned>(sequence[i]);
+		file << std::setw(2) << std::setfill('0') << static_cast<unsigned>(sequence[i]);
 	}
 }
 
