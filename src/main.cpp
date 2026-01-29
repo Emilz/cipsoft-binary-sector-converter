@@ -10,6 +10,7 @@
 
 #include <iostream>
 #include <filesystem>
+#include <chrono>
 
 
 bool parseSectorCustomFilename(const std::string& filename, SectorCoordinates& sectorCoordinates) {
@@ -42,11 +43,14 @@ bool parseSectorCustomFilename(const std::string& filename, SectorCoordinates& s
 
 
 int main() {
+    const auto startTime = std::chrono::steady_clock::now();
+
     const std::filesystem::path inputPath = std::filesystem::current_path();
 
     const std::string sectorFileExtension = ".sec";
 
     const std::string directoryToConvert = "map.bak";
+    //const std::string directoryToConvert = "map.bak_dev";
     const std::filesystem::path directoryToConvertPath = inputPath / directoryToConvert;
 
     const std::filesystem::path convertedDirectoryPath = inputPath / (directoryToConvert + "_converted");
@@ -96,15 +100,9 @@ int main() {
         std::cerr << "[ERROR] error while reading " << objectsFilename << " file: " << e.what() << "\n";
         return 1;
     }
-
-
-    //const std::string binarySectorFilename = "3ed3e56.sec";
-    //const std::string binarySectorFilename = "3e63df6.sec";
-    //const std::string binarySectorFilename = "40d3e36.sec";
-    //const std::string binarySectorFilename = "3ef3ee7.sec";
-    //const std::string binarySectorFilename = "1037-995-4_binCA.sec";
-    //const std::string binarySectorFilename = "1015-988-7_binD.sec";
-    //const std::string binarySectorFilename = "1038-989-13_binE.sec"; //String and ChestQuestNumber  
+    
+    int readErrorsCount = 0;
+    int writeErrorsCount = 0;
 
     for (const auto& filePath : filesToConvert) {
 
@@ -131,6 +129,7 @@ int main() {
         }
         catch (const std::exception& e) {
             std::cerr << "[ERROR] error while parsing sector binary file " << binarySectorFilename << ": " << e.what() << "\n";
+            readErrorsCount++;
             continue;
         }
 
@@ -143,7 +142,16 @@ int main() {
         }
         catch (const std::exception& e) {
             std::cerr << "[ERROR] error while writting sector text file " << outputFilename << ": " << e.what() << "\n";
+            writeErrorsCount++;
             continue;
         }
     }
+
+    const auto endTime = std::chrono::steady_clock::now();
+    const auto duration = endTime - startTime;
+    const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(duration).count();
+    const auto sec = std::chrono::duration_cast<std::chrono::seconds>(duration).count();
+
+    std::cout << "conversion completed with " << readErrorsCount << " read errors and " << writeErrorsCount << " write errors from " << filesToConvert.size() << '\n';
+    std::cout << "total duration: " << sec << " seconds ("<< ms << " ms)\n";
 }

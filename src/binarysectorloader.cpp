@@ -5,7 +5,7 @@
 #include "conversionlist.h"
 
 #include <iostream>
-
+#include <format>
 
 bool BinarySectorLoader::parseBinarySectorFilename(const std::string& filename, SectorCoordinates& sectorCoordinates) {
     static const int expectedLength = 11; // 3 chars for X, 3 chars for Y, 1 char for Z, 4 chars for ext
@@ -52,6 +52,10 @@ Sector BinarySectorLoader::fromBinaryFile(TReadBinaryFile& stream, const SectorC
     uint32_t currentTile = 0;
     while (currentTile < TILES_Y * TILES_X) {
 
+        if (stream.eof()) {
+            break;
+        }
+
         uint8_t controlByte = stream.readByte();
         if (controlByte == SKIP_TILES_BYTE) {
             // read the amount of tiles to skip, the max value is 0xFE
@@ -89,7 +93,10 @@ TileContentNode BinarySectorLoader::readTileContentNode(TReadBinaryFile& stream)
     int typeID = conversionList.getTypeID(group, number);
 
     if (typeID == INVALID_TYPE_ID) {
-        throw std::runtime_error("Unknown typeID for group " + std::to_string(group) + " number " + std::to_string(number) + " filePos:" + stream.getPositionString());
+        const std::string groupStr = std::format("{}(0x{:02X})", static_cast<int>(group), static_cast<int>(group));
+        const std::string  numberStr = std::format("{}(0x{:02X})", static_cast<int>(number), static_cast<int>(number));
+
+        throw std::runtime_error("Unknown typeID for group " + groupStr + " number " + numberStr + " filePos:" + stream.getPositionString());
     }
 
     content.typeID = typeID;
