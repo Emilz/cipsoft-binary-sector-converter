@@ -46,71 +46,50 @@ Sector BinarySectorLoader::fromBinaryFile(TReadBinaryFile& stream, const SectorC
             uint8_t tileFlags = stream.readByte();
             auto& tile = sector.at(x, y);
             tile.flags |= tileFlags;
-            tile.x = x;
-            tile.y = y;
         }
     }
 
-    int skipCount = 0;
+    uint32_t currentTile = 0;
+    while (currentTile < TILES_Y * TILES_X) {
 
-    for (int y = 0; y < TILES_Y; ++y) {
-        for (int x = 0; x < TILES_X; ++x) {
-
-            if (skipCount > 0) {
-                --skipCount;
-                break;
-            }
-
-            uint8_t controlByte = stream.readByte();
-            if (controlByte == SKIP_TILES_BYTE) {
-                // read the amount of tiles to skip, the max value is 0xFE
-                skipCount = static_cast<int>(stream.readByte());
-                break;
-            }
-
-            if (controlByte == TILE_DELIMITER_BYTE) {
-                break;
-            }
-
-            // put back the byte for reading contents
-            stream.unreadByte(); 
-
-            try
-            {
-                std::cout << "[DEBUG] read contents for tile(" << static_cast<int>(x) << "," << static_cast<int>(y) << ")" << "\n";
-
-                auto& tile = sector.at(x, y);
-                tile.contents = readTileContentList(stream);
-            }
-            catch (const std::exception& e)
-            {
-                std::cerr << "error while reading contents for tile(" << static_cast<int>(x) << "," << static_cast<int>(y) << "): " << e.what() << "\n";
-            }
-            
+        uint8_t controlByte = stream.readByte();
+        if (controlByte == SKIP_TILES_BYTE) {
+            // read the amount of tiles to skip, the max value is 0xFE
+            currentTile += static_cast<int>(stream.readByte());
+            continue;
         }
+
+        // this was not a control byte, so unread it for further processing
+        stream.unreadByte();
+
+        auto& tile = sector.at(static_cast<size_t>(currentTile));
+        try
+        {
+            std::cout << "[DEBUG] read contents for tile(" << static_cast<int>(tile.x) << "," << static_cast<int>(tile.y) << ")" << "\n";
+            tile.contents = readTileContentList(stream);
+        }
+        catch (const std::exception& e)
+        {
+            std::cerr << "error while reading contents for tile(" << static_cast<int>(tile.x) << "," << static_cast<int>(tile.y) << "): " << e.what() << "\n";
+        }
+
+        currentTile++;
     }
 
     return sector;
 }
 
 TileContentNode BinarySectorLoader::readTileContentNode(TReadBinaryFile& stream) {
-    static const uint8_t END_OF_CONTENT_BYTE = 0xFF;
     static const int ATTRIBUTES_COUNT = 2;
     
     TileContentNode content;
 
-    uint8_t firstContentByte = stream.readByte();
-    if (firstContentByte == END_OF_CONTENT_BYTE) {
-        // no content
-        return content;
-    }
-
-    uint8_t group = firstContentByte;
+    uint8_t group = stream.readByte();
     uint8_t number = stream.readByte();
     int typeID = conversionList.getTypeID(group, number);
 
     if (typeID == INVALID_TYPE_ID) {
-        throw std::runtime_error("Unknown typeID for group " + std::to_string(group) + " number " + std::to_string(number));
+        throw std::runtime_error("Unknown typeID for group " + std::to_string(group) + " number " + std::to_string(number) + " filePos:" + stream.getPositionString());
     }
 
     content.typeID = typeID;
@@ -293,21 +272,33 @@ TileContentNode BinarySectorLoader::readTileContentNode(TReadBinaryFile& stream)
 }
 
 std::vector<TileContentNode> BinarySectorLoader::readTileContentList(TReadBinaryFile& stream) {
+    static const uint8_t SKIP_CONTENT_BYTE = 0xFE;
     static const uint8_t END_OF_CONTENT_BYTE = 0xFF;
 
     std::vector<TileContentNode> contents;
 
-    while (!stream.eof()) {
-        uint8_t firstContentByte = stream.readByte();
-        if (firstContentByte == END_OF_CONTENT_BYTE) {
+    while (true) {
+        // this was the last Tile Content Node
+        if (stream.eof()) {
             break;
         }
 
-        // put back the byte for reading tile content node
+        uint8_t nextContentByte = stream.readByte();
+        if (nextContentByte == END_OF_CONTENT_BYTE) {
+            break;
+        }
+
+        if (nextContentByte == SKIP_CONTENT_BYTE) {
+            stream.unreadByte(); // put the byte back, the outer will handle it
+            break;
+        }
+
+        // this was not a end/skip content byte, so unread it for further processing
         stream.unreadByte();
 
         TileContentNode contentNode = readTileContentNode(stream);
         contents.emplace_back(std::move(contentNode));
     }
+
     return contents;
 }

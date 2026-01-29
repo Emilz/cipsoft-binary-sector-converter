@@ -76,6 +76,20 @@ public:
 		return tiles[static_cast<size_t>(y) * TILES_X + static_cast<size_t>(x)];
 	}
 
+	Tile& at(size_t index) {
+		if (index >= tiles.size()) {
+			throw std::out_of_range("Sector::at(index) out of range");
+		}
+		return tiles[index];
+	}
+
+	const Tile& at(size_t index) const {
+		if (index >= tiles.size()) {
+			throw std::out_of_range("Sector::at(index) out of range");
+		}
+		return tiles[index];
+	}
+
 	SectorCoordinates coordinates;
 
 private:
