@@ -454,7 +454,7 @@ public:
 		flags.set(static_cast<size_t>(flag));
 	}
 
-	bool hasFlag(int flag) {
+	bool hasFlag(int flag) const {
 		return flags.test(static_cast<size_t>(flag));
 	}
 
@@ -484,6 +484,13 @@ public:
 	int getInstanceAttributeOffset(ObjectInstanceAttributes attribute) const {
 		if (attribute < 0 || attribute >= OBJECT_INSTANCE_ATTRIBUTE_COUNT) {
 			return INVALID_INSTANCE_ATTRIBUTE_OFFSET;
+		}
+
+		if (!hasFlag(FlagFromObjectInstanceAttribute(attribute))) {
+
+			if (attribute != CONTENT || !hasFlag(CHEST)) {
+				return INVALID_INSTANCE_ATTRIBUTE_OFFSET;
+			}
 		}
 
 		return instanceAttributeOffsets[attribute];
