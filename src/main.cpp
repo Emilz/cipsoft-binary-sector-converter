@@ -74,6 +74,7 @@ int main() {
         return 1;
     }
 
+    std::cout << "[INFO ]found " << filesToConvert.size() << " files to convert in " << directoryToConvertPath.string() << "\n";
 
     const std::string resourcesDirectoryName = "dat";
     const std::filesystem::path resourcesPath = inputPath / resourcesDirectoryName;
@@ -152,6 +153,6 @@ int main() {
     const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(duration).count();
     const auto sec = std::chrono::duration_cast<std::chrono::seconds>(duration).count();
 
-    std::cout << "conversion completed with " << readErrorsCount << " read errors and " << writeErrorsCount << " write errors from " << filesToConvert.size() << '\n';
-    std::cout << "total duration: " << sec << " seconds ("<< ms << " ms)\n";
+    std::cout << "[INFO] conversion completed with " << readErrorsCount << " read errors and " << writeErrorsCount << " write errors from " << filesToConvert.size() << '\n';
+    std::cout << "[INFO] total duration: " << sec << " seconds ("<< ms << " ms)\n";
 }

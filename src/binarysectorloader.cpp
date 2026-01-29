@@ -69,7 +69,7 @@ Sector BinarySectorLoader::fromBinaryFile(TReadBinaryFile& stream, const SectorC
         auto& tile = sector.at(static_cast<size_t>(currentTile));
         try
         {
-            std::cout << "[DEBUG] read contents for tile(" << static_cast<int>(tile.x) << "," << static_cast<int>(tile.y) << ")" << "\n";
+            //std::cout << "[DEBUG] read contents for tile(" << static_cast<int>(tile.x) << "," << static_cast<int>(tile.y) << ")" << "\n";
             tile.contents = readTileContentList(stream);
         }
         catch (const std::exception& e)
@@ -123,11 +123,8 @@ TileContentNode BinarySectorLoader::readTileContentNode(TReadBinaryFile& stream)
 
         int unknownData = stream.readQuad();
 
-        if (unknownData != 0) {
-            const std::string swappedStr = std::format("[0] from {} to {} and [1] from {} to {}", originalAttribute0, attributesValue[0], originalAttribute1, attributesValue[1]);
-
-            std::cout << "[DEBUG] swapped attributes for pool object(" << typeID << ") " << swappedStr << " at filePos: " << stream.getPositionString() << ", unknown extra attribute: " << unknownData << " for file " << stream.fileNamePath << "\n";
-        }
+        //const std::string swappedStr = std::format("[0] from {} to {} and [1] from {} to {}", originalAttribute0, attributesValue[0], originalAttribute1, attributesValue[1]);
+        //std::cout << "[DEBUG] swapped attributes for pool object(" << typeID << ") " << swappedStr << " at filePos: " << stream.getPositionString() << ", unknown extra attribute: " << unknownData << " for file " << stream.fileNamePath << "\n";
         
     }
 
@@ -147,14 +144,12 @@ TileContentNode BinarySectorLoader::readTileContentNode(TReadBinaryFile& stream)
         if (offset < ATTRIBUTES_COUNT) {
             something = attributesValue[offset];
         }
-        /*else {
+        else {
             std::cout << "[WARNING] instance attribute offset " << offset << " for " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " exceeds pre-read attributes count " << ATTRIBUTES_COUNT << ", reading from stream for file " << stream.fileNamePath << "\n";
-        }*/
-
-
-        if (something > 0) {
-            std::cout << "[DEBUG] ObjectInstanceAttribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " has value " << static_cast<int>(something) << "\n";
         }
+
+
+        //std::cout << "[DEBUG] ObjectInstanceAttribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " has value " << static_cast<int>(something) << "\n";
 
         switch (instanceAttribute) {
 
