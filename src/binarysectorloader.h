@@ -9,10 +9,12 @@
 #include "objects.h"
 #include "sector.h"
 
+#include "logger.h"
+
 class BinarySectorLoader {
 public:
-	BinarySectorLoader(ConversionList& conversionList, Objects& objects)
-		: conversionList(conversionList), objects(objects) {
+	BinarySectorLoader(Logger& logger, ConversionList& conversionList, Objects& objects)
+		: logger(logger), conversionList(conversionList), objects(objects) {
 	}
 
 	Sector loadFromFile(const std::string& filename, const SectorCoordinates& sectorCoordinates);
@@ -27,6 +29,7 @@ private:
 
 	ConversionList& conversionList;
 	Objects& objects;
+	Logger& logger;
 };
 
 

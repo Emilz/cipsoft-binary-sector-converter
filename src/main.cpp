@@ -8,6 +8,8 @@
 #include "binarysectorloader.h"
 #include "textsectorwriter.h"
 
+#include "logger.h"
+
 #include <iostream>
 #include <filesystem>
 #include <chrono>
@@ -45,12 +47,16 @@ bool parseSectorCustomFilename(const std::string& filename, SectorCoordinates& s
 int main() {
     const auto startTime = std::chrono::steady_clock::now();
 
+    Logger logger;
+
+    logger.WithMinLevel(Logger::Level::Info);
+
     const std::filesystem::path inputPath = std::filesystem::current_path();
 
     const std::string sectorFileExtension = ".sec";
 
-    const std::string directoryToConvert = "map.bak";
-    //const std::string directoryToConvert = "map.bak_dev";
+    //const std::string directoryToConvert = "map.bak";
+    const std::string directoryToConvert = "map.bak_dev2";
     const std::filesystem::path directoryToConvertPath = inputPath / directoryToConvert;
 
     const std::filesystem::path convertedDirectoryPath = inputPath / (directoryToConvert + "_converted");
@@ -70,11 +76,11 @@ int main() {
     }
 
     if (filesToConvert.empty()) {
-        std::cerr << "[ERROR] no files to convert found in " << directoryToConvertPath.string() << "\n";
+        logger.errorf("no files to convert found in {}", directoryToConvertPath.string());
         return 1;
     }
 
-    std::cout << "[INFO ]found " << filesToConvert.size() << " files to convert in " << directoryToConvertPath.string() << "\n";
+    logger.infof("found {} files to convert in {}", filesToConvert.size(), directoryToConvertPath.string());
 
     const std::string resourcesDirectoryName = "dat";
     const std::filesystem::path resourcesPath = inputPath / resourcesDirectoryName;
@@ -89,7 +95,7 @@ int main() {
         conversionList.loadFromFile(conversionListPath.string());
     }
     catch (const std::exception& e) {
-        std::cerr << "[ERROR] error while reading " << conversionListFilename << " file: " << e.what() << "\n";
+        logger.errorf("error while reading {} file: {}", conversionListFilename, e.what());
         return 1;
     }
 
@@ -98,7 +104,7 @@ int main() {
         objects.loadFromFile(objectsPath.string());
     }
     catch (const std::exception& e) {
-        std::cerr << "[ERROR] error while reading " << objectsFilename << " file: " << e.what() << "\n";
+        logger.errorf("error while reading {} file: {}", objectsFilename, e.what());
         return 1;
     }
     
@@ -113,11 +119,11 @@ int main() {
 
 
         if (!BinarySectorLoader::parseBinarySectorFilename(binarySectorFilename, sectorCoordinates)) {
-            std::cerr << "could not parse binary sector filename " << binarySectorFilename << "\n";
+            logger.errorf("could not parse binary sector filename {}", binarySectorFilename);
 
             // this is a fallback for development only, will be removed later
             if (!parseSectorCustomFilename(binarySectorFilename, sectorCoordinates)) {
-                std::cerr << "[ERROR] could not parse custom binary sector filename " << binarySectorFilename << "\n";
+                logger.errorf("could not parse custom binary sector filename {}", binarySectorFilename);
                 continue;
             }
         }
@@ -125,11 +131,11 @@ int main() {
         try {
             const std::filesystem::path binarySectorFilePath = filePath;
 
-            BinarySectorLoader binaryLoader(conversionList, objects);
+            BinarySectorLoader binaryLoader(logger, conversionList, objects);
             sector = binaryLoader.loadFromFile(binarySectorFilePath.string(), sectorCoordinates);
         }
         catch (const std::exception& e) {
-            std::cerr << "[ERROR] error while parsing sector binary file " << binarySectorFilename << ": " << e.what() << "\n";
+            logger.errorf("error while parsing sector binary file {}: {}", binarySectorFilename, e.what());
             readErrorsCount++;
             continue;
         }
@@ -142,7 +148,7 @@ int main() {
             textSectorWriter.writeSectorToTextFile(sector, textSectorFilePath.string());
         }
         catch (const std::exception& e) {
-            std::cerr << "[ERROR] error while writting sector text file " << outputFilename << ": " << e.what() << "\n";
+            logger.errorf("error while writting sector text file {}: {}", outputFilename, e.what());
             writeErrorsCount++;
             continue;
         }
@@ -153,6 +159,12 @@ int main() {
     const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(duration).count();
     const auto sec = std::chrono::duration_cast<std::chrono::seconds>(duration).count();
 
-    std::cout << "[INFO] conversion completed with " << readErrorsCount << " read errors and " << writeErrorsCount << " write errors from " << filesToConvert.size() << '\n';
-    std::cout << "[INFO] total duration: " << sec << " seconds ("<< ms << " ms)\n";
+    logger.infof("conversion completed with {} read errors and {} write errors from {} files",
+        readErrorsCount,
+        writeErrorsCount,
+        filesToConvert.size()
+    );
+
+
+    logger.infof("total duration: {} seconds ({} ms)", sec, ms);
 }
