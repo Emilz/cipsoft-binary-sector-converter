@@ -183,3 +183,6 @@ pip-log.txt
 *.lst
 
 *.sec
+*.bak_*
+*dat*
+*.txt
