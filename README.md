@@ -39,7 +39,7 @@ This program contains **hardcoded paths**, which can be adjusted at the very beg
 
 The expected directory structure is:
  ```
-├── ./sector_converter
+├── ./sector_converter (or SectorConverter.exe)
 ├── ./dat
 │   ├── ./dat/conversion.lst
 │   ├── ./dat/objects.srv
@@ -102,11 +102,12 @@ Example:
 ### High-level structure
 
 ```
-[1 byte]  Sector header / flags (useless for the conversion)
-    - Its purpose currently unknown, this might be some optimization in order to skip the non-refreshable tiles at the game server
-[1024 bytes]
-    - Tile flags (32 × 32, one byte per tile, row-major)
-    - the flags values are 0x00 -> none; Refresh -> 0x01; Nologout -> 0x02; ProtectionZone -> 0x04
+[1 byte]  Sector header / flags
+    - Its purpose currently unknown, but useless for the conversion 
+    - this might be some optimization in order to skip the non-refreshable tiles at the game server
+[1024 bytes] Tile flags block
+    - 32 × 32, one byte per tile, row-major
+    - the flags values are 0x00 -> none; 0x01 -> Refresh; 0x02 -> Nologout; 0x04 -> ProtectionZone
 [variable] Tile content stream
 ```
 ---
