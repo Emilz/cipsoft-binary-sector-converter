@@ -69,12 +69,24 @@ Sector BinarySectorLoader::fromBinaryFile(TReadBinaryFile& stream, const SectorC
         auto& tile = sector.at(static_cast<size_t>(currentTile));
         try
         {
-            //std::cout << "[DEBUG] read contents for tile(" << static_cast<int>(tile.x) << "," << static_cast<int>(tile.y) << ")" << "\n";
+            const std::string msg = std::format(
+                "reading contents for tile({}, {})",
+                static_cast<int>(tile.x),
+                static_cast<int>(tile.y)
+            );
+            std::cout << "[DEBUG] " + msg + "\n";
+
             tile.contents = readTileContentList(stream);
         }
         catch (const std::exception& e)
         {
-            std::cerr << "error while reading contents for tile(" << static_cast<int>(tile.x) << "," << static_cast<int>(tile.y) << "): " << e.what() << "\n";
+            const std::string msg = std::format(
+                "error while reading contents for tile({}, {}): {}",
+                static_cast<int>(tile.x),
+                static_cast<int>(tile.y),
+                e.what()
+            );
+            std::cerr << "[ERROR] " + msg + "\n";
         }
 
         currentTile++;
@@ -117,11 +129,19 @@ TileContentNode BinarySectorLoader::readTileContentNode(TReadBinaryFile& stream)
                 something = attributesValue[offset++];
             }
             else {
-                std::cout << "[WARNING] instance attribute offset " << offset << " for " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << content.typeID << " at filePos:" << stream.getPositionString() << " exceeds pre-read attributes count " << ATTRIBUTES_COUNT << ", reading from stream for file " << stream.fileNamePath << "\n";
+                const std::string msg = std::format(
+                    "instance attribute offset {} of {} for typeID {} exceeds pre-read attributes count {} at filePos: {} for file {}",
+                    offset,
+                    ObjectInstanceAttributeToString(instanceAttribute),
+                    content.typeID,
+                    ATTRIBUTES_COUNT,
+                    stream.getPositionString(),
+                    stream.fileNamePath
+                );
+
+                std::cout << "[WARNING] " + msg + "\n";
             }
         }
-
-        //std::cout << "[DEBUG] ObjectInstanceAttribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " has value " << static_cast<int>(something) << "\n";
 
         switch (instanceAttribute) {
 
@@ -229,7 +249,14 @@ TileContentNode BinarySectorLoader::readTileContentNode(TReadBinaryFile& stream)
         }
 
         default:
-            std::cout << "[WARNING] unknown instance attribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << content.typeID << " at filePos:" << stream.getPositionString() << "\n";
+            const std::string msg = std::format(
+                "unknown instance attribute {} for typeID {} at filePos: {} for file {}",
+                ObjectInstanceAttributeToString(instanceAttribute),
+                content.typeID,
+                stream.getPositionString(),
+                stream.fileNamePath
+            );
+            std::cout << "[WARNING] " + msg + "\n";
             break;
         }
     }
@@ -238,8 +265,17 @@ TileContentNode BinarySectorLoader::readTileContentNode(TReadBinaryFile& stream)
     if (object.hasFlag(LIQUIDPOOL)) {
         int unknownData = stream.readQuad();
 
-        //const std::string swappedStr = std::format("[0] from {} to {} and [1] from {} to {}", originalAttribute0, attributesValue[0], originalAttribute1, attributesValue[1]);
-        //std::cout << "[DEBUG] pool object(" << typeID << ") " << " at filePos: " << stream.getPositionString() << ", has unknown extra attribute value: " << unknownData << " for file " << stream.fileNamePath << "\n";
+        if (unknownData != 0) {
+            const std::string msg = std::format(
+                "pool object({}) at filePos: {}, has unknown extra attribute value: {} for file {}",
+                content.typeID,
+                stream.getPositionString(),
+                unknownData,
+                stream.fileNamePath
+            );
+
+            std::cout << "[DEBUG] " + msg + "\n";
+        }
     }
 
     if (object.hasInstanceAttribute(ObjectInstanceAttributes::CONTENT)) {
@@ -286,18 +322,15 @@ int BinarySectorLoader::readTypeID(TReadBinaryFile& stream) {
     uint8_t number = stream.readByte();
     int typeID = conversionList.getTypeID(group, number);
 
-    if (typeID == INVALID_TYPE_ID) {
-        const std::string groupStr = std::format("{}(0x{:02X})", static_cast<int>(group), static_cast<int>(group));
-        const std::string  numberStr = std::format("{}(0x{:02X})", static_cast<int>(number), static_cast<int>(number));
-
-        throw std::runtime_error("Unknown typeID for group " + groupStr + " number " + numberStr + " filePos:" + stream.getPositionString() + " for file " + stream.fileNamePath + "\n");
-    }
-
-    if (typeID == 0 || typeID >= MAXIMUM_OBJECTS) {
-        const std::string groupStr = std::format("{}(0x{:02X})", static_cast<int>(group), static_cast<int>(group));
-        const std::string  numberStr = std::format("{}(0x{:02X})", static_cast<int>(number), static_cast<int>(number));
-
-        throw std::runtime_error("invalid typeID for group " + groupStr + " number " + numberStr + " filePos:" + stream.getPositionString() + " for file " + stream.fileNamePath + "\n");
+    if (typeID == INVALID_TYPE_ID || typeID == 0 || typeID >= MAXIMUM_OBJECTS) {
+        throw std::runtime_error(std::format(
+            "invalid typeID({}) for group {}(0x{:02X}), number {}(0x{:02X}), filePos: {} for file: {}",
+            typeID,
+            static_cast<int>(group), static_cast<int>(group),
+            static_cast<int>(number), static_cast<int>(number),
+            stream.getPositionString(),
+            stream.fileNamePath
+        ));
     }
 
     return typeID;
