@@ -23,6 +23,7 @@ private:
 
 	TileContentNode readTileContentNode(TReadBinaryFile& stream);
 	std::vector<TileContentNode> readTileContentList(TReadBinaryFile& stream);
+	int readTypeID(TReadBinaryFile& stream);
 
 	ConversionList& conversionList;
 	Objects& objects;

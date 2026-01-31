@@ -87,33 +87,15 @@ TileContentNode BinarySectorLoader::readTileContentNode(TReadBinaryFile& stream)
     static const int ATTRIBUTES_COUNT = 2;
     
     TileContentNode content;
+    content.typeID = readTypeID(stream);
 
-    uint8_t group = stream.readByte();
-    uint8_t number = stream.readByte();
-    int typeID = conversionList.getTypeID(group, number);
-
-    if (typeID == INVALID_TYPE_ID) {
-        const std::string groupStr = std::format("{}(0x{:02X})", static_cast<int>(group), static_cast<int>(group));
-        const std::string  numberStr = std::format("{}(0x{:02X})", static_cast<int>(number), static_cast<int>(number));
-
-        throw std::runtime_error("Unknown typeID for group " + groupStr + " number " + numberStr + " filePos:" + stream.getPositionString() + " for file " + stream.fileNamePath + "\n");
-    }
-
-    if (typeID == 0 || typeID >= MAXIMUM_OBJECTS) {
-        const std::string groupStr = std::format("{}(0x{:02X})", static_cast<int>(group), static_cast<int>(group));
-        const std::string  numberStr = std::format("{}(0x{:02X})", static_cast<int>(number), static_cast<int>(number));
-
-        throw std::runtime_error("invalid typeID for group " + groupStr + " number " + numberStr + " filePos:" + stream.getPositionString() + " for file " + stream.fileNamePath + "\n");
-    }
-
-    content.typeID = typeID;
     
     int attributesValue[ATTRIBUTES_COUNT];
     for (int i = 0; i < ATTRIBUTES_COUNT; ++i) {
         attributesValue[i] = static_cast<int>(stream.readQuad());
     }
 
-    const Object& object = objects.getObjectByTypeID(static_cast<uint32_t>(typeID));
+    const Object& object = objects.getObjectByTypeID(static_cast<uint32_t>(content.typeID));
 
     if (object.hasFlag(LIQUIDPOOL)) {
         const int originalAttribute0 = attributesValue[0];
@@ -291,7 +273,7 @@ TileContentNode BinarySectorLoader::readTileContentNode(TReadBinaryFile& stream)
         }
 
         default:
-            std::cout << "[WARNING] unknown instance attribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << "\n";
+            std::cout << "[WARNING] unknown instance attribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << content.typeID << " at filePos:" << stream.getPositionString() << "\n";
             break;
         }
     }
@@ -334,4 +316,26 @@ std::vector<TileContentNode> BinarySectorLoader::readTileContentList(TReadBinary
     }
 
     return contents;
+}
+
+int BinarySectorLoader::readTypeID(TReadBinaryFile& stream) {
+    uint8_t group = stream.readByte();
+    uint8_t number = stream.readByte();
+    int typeID = conversionList.getTypeID(group, number);
+
+    if (typeID == INVALID_TYPE_ID) {
+        const std::string groupStr = std::format("{}(0x{:02X})", static_cast<int>(group), static_cast<int>(group));
+        const std::string  numberStr = std::format("{}(0x{:02X})", static_cast<int>(number), static_cast<int>(number));
+
+        throw std::runtime_error("Unknown typeID for group " + groupStr + " number " + numberStr + " filePos:" + stream.getPositionString() + " for file " + stream.fileNamePath + "\n");
+    }
+
+    if (typeID == 0 || typeID >= MAXIMUM_OBJECTS) {
+        const std::string groupStr = std::format("{}(0x{:02X})", static_cast<int>(group), static_cast<int>(group));
+        const std::string  numberStr = std::format("{}(0x{:02X})", static_cast<int>(number), static_cast<int>(number));
+
+        throw std::runtime_error("invalid typeID for group " + groupStr + " number " + numberStr + " filePos:" + stream.getPositionString() + " for file " + stream.fileNamePath + "\n");
+    }
+
+    return typeID;
 }
