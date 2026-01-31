@@ -8,9 +8,8 @@
 #include "binarysectorloader.h"
 #include "textsectorwriter.h"
 
-#include "logger.h"
+#include "filelogger.h"
 
-#include <iostream>
 #include <filesystem>
 #include <chrono>
 
@@ -43,15 +42,25 @@ bool parseSectorCustomFilename(const std::string& filename, SectorCoordinates& s
     return true;
 }
 
+std::string nowTimestampString() {
+    using namespace std::chrono;
+
+    const auto now = std::chrono::system_clock::now();
+    const auto secs = floor< std::chrono::seconds>(now);
+
+    return std::format("{:%Y-%m-%d_%H-%M-%S}", secs);
+}
 
 int main() {
     const auto startTime = std::chrono::steady_clock::now();
 
-    Logger logger;
-
-    logger.WithMinLevel(Logger::Level::Info);
-
     const std::filesystem::path inputPath = std::filesystem::current_path();
+
+    const std::filesystem::path fileLoggerFilePath = inputPath /  std::string("sector_conversion_" + nowTimestampString() + ".log");
+    
+    FileLogger logger(fileLoggerFilePath.string());
+    logger.WithMinLevel(Logger::Level::Info);
+    logger.WithTimestamp();
 
     const std::string sectorFileExtension = ".sec";
 
