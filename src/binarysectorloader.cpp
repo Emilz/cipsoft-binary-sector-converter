@@ -69,24 +69,16 @@ Sector BinarySectorLoader::fromBinaryFile(TReadBinaryFile& stream, const SectorC
         auto& tile = sector.at(static_cast<size_t>(currentTile));
         try
         {
-            const std::string msg = std::format(
-                "reading contents for tile({}, {})",
-                static_cast<int>(tile.x),
-                static_cast<int>(tile.y)
-            );
-            std::cout << "[DEBUG] " + msg + "\n";
+            logger.debugf("reading contents for tile({}, {})", static_cast<int>(tile.x), static_cast<int>(tile.y));
 
             tile.contents = readTileContentList(stream);
         }
         catch (const std::exception& e)
         {
-            const std::string msg = std::format(
-                "error while reading contents for tile({}, {}): {}",
+            logger.errorf("error while reading contents for tile({}, {}): {}",
                 static_cast<int>(tile.x),
                 static_cast<int>(tile.y),
-                e.what()
-            );
-            std::cerr << "[ERROR] " + msg + "\n";
+                e.what());
         }
 
         currentTile++;
@@ -129,17 +121,13 @@ TileContentNode BinarySectorLoader::readTileContentNode(TReadBinaryFile& stream)
                 something = attributesValue[offset++];
             }
             else {
-                const std::string msg = std::format(
-                    "instance attribute offset {} of {} for typeID {} exceeds pre-read attributes count {} at filePos: {} for file {}",
+                logger.warningf("instance attribute offset {} of {} for typeID {} exceeds pre-read attributes count {} at filePos: {} for file {}",
                     offset,
                     ObjectInstanceAttributeToString(instanceAttribute),
                     content.typeID,
                     ATTRIBUTES_COUNT,
                     stream.getPositionString(),
-                    stream.fileNamePath
-                );
-
-                std::cout << "[WARNING] " + msg + "\n";
+                    stream.fileNamePath);
             }
         }
 
@@ -249,14 +237,11 @@ TileContentNode BinarySectorLoader::readTileContentNode(TReadBinaryFile& stream)
         }
 
         default:
-            const std::string msg = std::format(
-                "unknown instance attribute {} for typeID {} at filePos: {} for file {}",
+            logger.warningf("unknown instance attribute {} for typeID {} at filePos: {} for file {}",
                 ObjectInstanceAttributeToString(instanceAttribute),
                 content.typeID,
                 stream.getPositionString(),
-                stream.fileNamePath
-            );
-            std::cout << "[WARNING] " + msg + "\n";
+                stream.fileNamePath);
             break;
         }
     }
@@ -266,15 +251,11 @@ TileContentNode BinarySectorLoader::readTileContentNode(TReadBinaryFile& stream)
         int unknownData = stream.readQuad();
 
         if (unknownData != 0) {
-            const std::string msg = std::format(
-                "pool object({}) at filePos: {}, has unknown extra attribute value: {} for file {}",
+            logger.debugf("pool object({}) at filePos: {}, has unknown extra attribute value: {} for file {}",
                 content.typeID,
                 stream.getPositionString(),
                 unknownData,
-                stream.fileNamePath
-            );
-
-            std::cout << "[DEBUG] " + msg + "\n";
+                stream.fileNamePath);
         }
     }
 
