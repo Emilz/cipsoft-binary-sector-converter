@@ -97,39 +97,29 @@ TileContentNode BinarySectorLoader::readTileContentNode(TReadBinaryFile& stream)
 
     const Object& object = objects.getObjectByTypeID(static_cast<uint32_t>(content.typeID));
 
-    if (object.hasFlag(LIQUIDPOOL)) {
-        const int originalAttribute0 = attributesValue[0];
-        const int originalAttribute1 = attributesValue[1];
-        attributesValue[1] = originalAttribute0;
-        attributesValue[0] = originalAttribute1;
-
-        int unknownData = stream.readQuad();
-
-        //const std::string swappedStr = std::format("[0] from {} to {} and [1] from {} to {}", originalAttribute0, attributesValue[0], originalAttribute1, attributesValue[1]);
-        //std::cout << "[DEBUG] swapped attributes for pool object(" << typeID << ") " << swappedStr << " at filePos: " << stream.getPositionString() << ", unknown extra attribute: " << unknownData << " for file " << stream.fileNamePath << "\n";
-        
-    }
-
     if (!object.hasInstanceAttributes()) {
         return content;
     }
 
-    // start from 1, because 0 is CONTENT and it will be handled later
-    for (int i = 1; i <= OBJECT_INSTANCE_ATTRIBUTE_COUNT; ++i) {
+    int offset = 0;
+    // stops at 1, because 0 is CONTENT and it will be handled later
+    for (int i = OBJECT_INSTANCE_ATTRIBUTE_COUNT; i >= 1; --i) {
         const ObjectInstanceAttributes instanceAttribute = static_cast<ObjectInstanceAttributes>(i);
-        const int offset = object.getInstanceAttributeOffset(instanceAttribute);
-        if (offset == INVALID_INSTANCE_ATTRIBUTE_OFFSET) {
+        
+        if (!object.hasInstanceAttribute(instanceAttribute)) {
             continue;
         }
 
         int something = 0;
-        if (offset < ATTRIBUTES_COUNT) {
-            something = attributesValue[offset];
+        // textstring do not has number attributes, so just skip it
+        if (instanceAttribute != ObjectInstanceAttributes::TEXTSTRING){
+            if (offset < ATTRIBUTES_COUNT) {
+                something = attributesValue[offset++];
+            }
+            else {
+                std::cout << "[WARNING] instance attribute offset " << offset << " for " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << content.typeID << " at filePos:" << stream.getPositionString() << " exceeds pre-read attributes count " << ATTRIBUTES_COUNT << ", reading from stream for file " << stream.fileNamePath << "\n";
+            }
         }
-        else {
-            std::cout << "[WARNING] instance attribute offset " << offset << " for " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " exceeds pre-read attributes count " << ATTRIBUTES_COUNT << ", reading from stream for file " << stream.fileNamePath << "\n";
-        }
-
 
         //std::cout << "[DEBUG] ObjectInstanceAttribute " << ObjectInstanceAttributeToString(instanceAttribute) << " for typeID " << typeID << " at filePos:" << stream.getPositionString() << " has value " << static_cast<int>(something) << "\n";
 
@@ -137,67 +127,49 @@ TileContentNode BinarySectorLoader::readTileContentNode(TReadBinaryFile& stream)
 
         case ObjectInstanceAttributes::CHESTQUESTNUMBER:
         {
-            if (something > 0) {
-                content.attributes.push_back({ instanceAttribute, something });
-            }
+            content.attributes.push_back({ instanceAttribute, something });
             break;
         }
 
         case ObjectInstanceAttributes::AMOUNT:
         {
-            if (something > 0) {
-                content.attributes.push_back({ instanceAttribute, something });
-            }
-
+            content.attributes.push_back({ instanceAttribute, something });
             break;
         }
 
         case ObjectInstanceAttributes::KEYNUMBER:
         {
-            if (something > 0) {
-                content.attributes.push_back({ instanceAttribute, something });
-            }
-
+            content.attributes.push_back({ instanceAttribute, something });
             break;
         }
 
         case ObjectInstanceAttributes::KEYHOLENUMBER:
         {
-            if (something > 0) {
-                content.attributes.push_back({ instanceAttribute, something });
-            }
+            content.attributes.push_back({ instanceAttribute, something });
             break;
         }
 
         case ObjectInstanceAttributes::DOORLEVEL:
         {
-            if (something > 0) {
-                content.attributes.push_back({ instanceAttribute, something });
-            }
+            content.attributes.push_back({ instanceAttribute, something });
             break;
         }
 
         case ObjectInstanceAttributes::DOORQUESTNUMBER:
         {
-            if (something > 0) {
-                content.attributes.push_back({ instanceAttribute, something });
-            }
+            content.attributes.push_back({ instanceAttribute, something });
             break;
         }
 
         case ObjectInstanceAttributes::DOORQUESTVALUE:
         {
-            if (something > 0) {
-                content.attributes.push_back({ instanceAttribute, something });
-            }
+            content.attributes.push_back({ instanceAttribute, something });
             break;
         }
 
         case ObjectInstanceAttributes::CHARGES:
         {
-            if (something > 0) {
-                content.attributes.push_back({ instanceAttribute, something });
-            }
+            content.attributes.push_back({ instanceAttribute, something });
             break;
         }
 
@@ -210,65 +182,49 @@ TileContentNode BinarySectorLoader::readTileContentNode(TReadBinaryFile& stream)
 
         case ObjectInstanceAttributes::EDITOR:
         {
-            if (something > 0) {
-                content.attributes.push_back({ instanceAttribute, something });
-            }
+            content.attributes.push_back({ instanceAttribute, something });
             break;
         }
 
         case ObjectInstanceAttributes::CONTAINERLIQUIDTYPE:
         {
-            if (something > 0) {
-                content.attributes.push_back({ instanceAttribute, something });
-            }
+            content.attributes.push_back({ instanceAttribute, something });
             break;
         }
 
         case ObjectInstanceAttributes::POOLLIQUIDTYPE:
         {
-            if (something > 0) {
-                content.attributes.push_back({ instanceAttribute, something });
-            }
+            content.attributes.push_back({ instanceAttribute, something });
             break;
         }
 
         case ObjectInstanceAttributes::ABSTELEPORTDESTINATION:
         {
-            if (something > 0) {
-                content.attributes.push_back({ instanceAttribute, something });
-            }
+            content.attributes.push_back({ instanceAttribute, something });
             break;
         }
 
         case ObjectInstanceAttributes::RESPONSIBLE:
         {
-            if (something > 0) {
-                content.attributes.push_back({ instanceAttribute, something });
-            }
+            content.attributes.push_back({ instanceAttribute, something });
             break;
         }
 
         case ObjectInstanceAttributes::REMAININGEXPIRETIME:
         {
-            if (something > 0) {
-                content.attributes.push_back({ instanceAttribute, something });
-            }
+            content.attributes.push_back({ instanceAttribute, something });
             break;
         }
 
         case ObjectInstanceAttributes::SAVEDEXPIRETIME:
         {
-            if (something > 0) {
-                content.attributes.push_back({ instanceAttribute, something });
-            }
+            content.attributes.push_back({ instanceAttribute, something });
             break;
         }
 
         case ObjectInstanceAttributes::REMAININGUSES:
         {
-            if (something > 0) {
-                content.attributes.push_back({ instanceAttribute, something });
-            }
+            content.attributes.push_back({ instanceAttribute, something });
             break;
         }
 
@@ -278,8 +234,15 @@ TileContentNode BinarySectorLoader::readTileContentNode(TReadBinaryFile& stream)
         }
     }
 
-    const int offset = object.getInstanceAttributeOffset(ObjectInstanceAttributes::CONTENT);
-    if (offset != INVALID_INSTANCE_ATTRIBUTE_OFFSET) {
+    // objects with liquidpool flags has extra 4bytes of value. It is always zero
+    if (object.hasFlag(LIQUIDPOOL)) {
+        int unknownData = stream.readQuad();
+
+        //const std::string swappedStr = std::format("[0] from {} to {} and [1] from {} to {}", originalAttribute0, attributesValue[0], originalAttribute1, attributesValue[1]);
+        //std::cout << "[DEBUG] pool object(" << typeID << ") " << " at filePos: " << stream.getPositionString() << ", has unknown extra attribute value: " << unknownData << " for file " << stream.fileNamePath << "\n";
+    }
+
+    if (object.hasInstanceAttribute(ObjectInstanceAttributes::CONTENT)) {
         content.children = readTileContentList(stream);
     }
 
