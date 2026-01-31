@@ -101,7 +101,7 @@ int main() {
 
     try {
         const std::filesystem::path objectsPath = resourcesPath / objectsFilename;
-        objects.loadFromFile(objectsPath.string());
+        objects.loadFromFile(logger, objectsPath.string());
     }
     catch (const std::exception& e) {
         logger.errorf("error while reading {} file: {}", objectsFilename, e.what());

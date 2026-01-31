@@ -4,7 +4,6 @@
 #include "readbinaryfile.h"
 #include "conversionlist.h"
 
-#include <iostream>
 #include <format>
 
 bool BinarySectorLoader::parseBinarySectorFilename(const std::string& filename, SectorCoordinates& sectorCoordinates) {

@@ -1,6 +1,6 @@
 #include "readscriptfile.h"
 #include "stringutils.h"
-#include <iostream>
+#include "logger.h"
 
 ScriptFile::ScriptFile()
 {
@@ -574,7 +574,8 @@ bool TokenGenericNumber::retrieve(int& number, std::vector<uint8_t>& bytes)
     return result;
 }
 
-ReadScriptFile::ReadScriptFile()
+ReadScriptFile::ReadScriptFile(Logger& logger) :
+    logger(logger)
 {
     this->RecursionDepth = -1;
 
@@ -942,7 +943,7 @@ void ReadScriptFile::error(const std::string& err)
 
 void ReadScriptFile::printError(const std::string& err)
 {
-    std::cout << err << std::endl;
+    logger.error(err);
 }
 
 void ReadScriptFile::internalClose(int fileIndex)

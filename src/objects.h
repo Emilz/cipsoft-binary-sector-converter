@@ -7,6 +7,8 @@
 #include <stdexcept>
 #include <bitset>
 
+#include "logger.h"
+
 const int MAXIMUM_OBJECTS = 5100;
 const int MAXIMUM_SPECIAL_OBJECTS = 49;
 
@@ -523,7 +525,7 @@ public:
 	Objects();
 	~Objects() = default;
 
-	void loadFromFile(const std::string& fileNamePath);
+	void loadFromFile(Logger& logger, const std::string& fileNamePath);
 	const Object& getObjectByTypeID(uint32_t typeID) const {
 		if (typeID == 0 || typeID >= MAXIMUM_OBJECTS) {
 			throw std::out_of_range("Objects::getObjectByTypeID() out of range");

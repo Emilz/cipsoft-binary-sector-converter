@@ -51,8 +51,8 @@ Objects::Objects() :
 
 }
 
-void Objects::loadFromFile(const std::string& fileNamePath) {
-    ReadScriptFile scriptFile;
+void Objects::loadFromFile(Logger& logger, const std::string& fileNamePath) {
+    ReadScriptFile scriptFile(logger);
 
     scriptFile.open(fileNamePath);
     int32_t typeID = -1;

@@ -5,6 +5,7 @@
 #include <vector>
 #include <string>
 #include <fstream>
+#include "logger.h"
 
 class StreamBuffer
 {
@@ -185,7 +186,7 @@ private:
 class ReadScriptFile
 {
 public:
-    ReadScriptFile();
+    ReadScriptFile(Logger& logger);
     ~ReadScriptFile();
 
     void open(const std::string& fileNameStr);
@@ -243,6 +244,8 @@ private:
     int CoordX;
     int CoordY;
     int CoordZ;
+
+    Logger& logger;
 };
 
 #endif
