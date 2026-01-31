@@ -478,6 +478,7 @@ public:
 			return;
 		}
 
+		hasSetAnyInstanceAttributesOffset = true;
 		instanceAttributeOffsets[attribute] = offset;
 	}
 
@@ -497,13 +498,12 @@ public:
 	}
 
 	bool hasInstanceAttributes() const {
-		for (int i = 0; i < OBJECT_INSTANCE_ATTRIBUTE_COUNT; ++i) {
-			if (instanceAttributeOffsets[i] != INVALID_INSTANCE_ATTRIBUTE_OFFSET) {
-				return true;
-			}
-		}
-		return false;
+		return hasSetAnyInstanceAttributesOffset;
 	}
+
+	bool hasInstanceAttribute(ObjectInstanceAttributes attribute) const {
+		return getInstanceAttributeOffset(attribute) != INVALID_INSTANCE_ATTRIBUTE_OFFSET;
+    }
 
 	uint32_t typeID;
 
@@ -513,6 +513,8 @@ public:
 	std::bitset<OBJECT_FLAG_COUNT> flags;
 	int instanceAttributeOffsets[OBJECT_INSTANCE_ATTRIBUTE_COUNT];
 	int32_t typeAttributes[TYPE_ATTRIBUTE_COUNT];
+
+	bool hasSetAnyInstanceAttributesOffset = false;
 };
 
 
