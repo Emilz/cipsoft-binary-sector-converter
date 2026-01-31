@@ -64,8 +64,7 @@ int main() {
 
     const std::string sectorFileExtension = ".sec";
 
-    //const std::string directoryToConvert = "map.bak";
-    const std::string directoryToConvert = "map.bak_dev2";
+    const std::string directoryToConvert = "map.bak";
     const std::filesystem::path directoryToConvertPath = inputPath / directoryToConvert;
 
     const std::filesystem::path convertedDirectoryPath = inputPath / (directoryToConvert + "_converted");
@@ -117,6 +116,12 @@ int main() {
         return 1;
     }
     
+
+    constexpr auto PROGRESS_INTERVAL = std::chrono::seconds(5);
+    const auto progressStartTime = std::chrono::steady_clock::now();
+    auto lastProgressLogTime = progressStartTime;
+
+    size_t convertedCount = 0;
     int readErrorsCount = 0;
     int writeErrorsCount = 0;
 
@@ -125,6 +130,23 @@ int main() {
         const std::string binarySectorFilename = filePath.filename().string();
         SectorCoordinates sectorCoordinates;
         Sector sector;
+
+        const auto now = std::chrono::steady_clock::now();
+        if (now - lastProgressLogTime >= PROGRESS_INTERVAL) {
+            const double percent =
+                (static_cast<double>(convertedCount) / filesToConvert.size()) * 100.0;
+
+            logger.infof(
+                "progress: {:.1f}% ({} / {}), read errors: {}, write errors: {}",
+                percent,
+                convertedCount,
+                filesToConvert.size(),
+                readErrorsCount,
+                writeErrorsCount
+            );
+
+            lastProgressLogTime = now;
+        }
 
 
         if (!BinarySectorLoader::parseBinarySectorFilename(binarySectorFilename, sectorCoordinates)) {
@@ -155,6 +177,7 @@ int main() {
 
             TextSectorWriter textSectorWriter;
             textSectorWriter.writeSectorToTextFile(sector, textSectorFilePath.string());
+            convertedCount++;
         }
         catch (const std::exception& e) {
             logger.errorf("error while writting sector text file {}: {}", outputFilename, e.what());
