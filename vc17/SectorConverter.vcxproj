@@ -23,7 +23,7 @@
     <ClCompile Include="..\src\conversionlist.cpp" />
     <ClCompile Include="..\src\main.cpp" />
     <ClCompile Include="..\src\objects.cpp" />
-    <ClCompile Include="..\src\readbinaryfile .cpp" />
+    <ClCompile Include="..\src\readbinaryfile.cpp" />
     <ClCompile Include="..\src\readscriptfile.cpp" />
     <ClCompile Include="..\src\readstream.cpp" />
     <ClCompile Include="..\src\stringutils.cpp" />
