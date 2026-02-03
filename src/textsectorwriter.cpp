@@ -114,10 +114,15 @@ void TextSectorWriter::writeNode(TWriteScriptFile& scriptFile, const TileContent
 
         if (attribute.kind == ObjectInstanceAttributes::TEXTSTRING) {
             scriptFile.writeString(attribute.valueStr);
+            continue;
         }
-        else {
-            scriptFile.writeNumber(static_cast<int>(attribute.valueNumber));
+        
+        if (attribute.kind == ObjectInstanceAttributes::EDITOR) {
+            // skip ObjectAttribute EDITOR: plain-text format its a string attribute, at binary files it was a dynamic string value pointer, so it is useless to plain-text format
+            continue;
         }
+
+        scriptFile.writeNumber(static_cast<int>(attribute.valueNumber));
     }
 
     if (!tile.children.empty()) {
