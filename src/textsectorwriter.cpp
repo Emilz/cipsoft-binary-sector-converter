@@ -109,20 +109,20 @@ void TextSectorWriter::writeNode(TWriteScriptFile& scriptFile, const TileContent
     scriptFile.writeNumber(tile.typeID);
     for (const auto& attribute : tile.attributes) {
 
-        const std::string attributeName = " " + ObjectInstanceAttributeToString(attribute.kind) + "=";
-        scriptFile.writeText(attributeName);
-
-        if (attribute.kind == ObjectInstanceAttributes::TEXTSTRING) {
-            scriptFile.writeString(attribute.valueStr);
-            continue;
-        }
-        
         if (attribute.kind == ObjectInstanceAttributes::EDITOR) {
             // skip ObjectAttribute EDITOR: plain-text format its a string attribute, at binary files it was a dynamic string value pointer, so it is useless to plain-text format
             continue;
         }
 
-        scriptFile.writeNumber(static_cast<int>(attribute.valueNumber));
+        const std::string attributeName = " " + ObjectInstanceAttributeToString(attribute.kind) + "=";
+        scriptFile.writeText(attributeName);
+
+        if (attribute.kind == ObjectInstanceAttributes::TEXTSTRING) {
+            scriptFile.writeString(attribute.valueStr);
+        }
+        else {
+            scriptFile.writeNumber(static_cast<int>(attribute.valueNumber));
+        }
     }
 
     if (!tile.children.empty()) {
