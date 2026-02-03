@@ -123,9 +123,46 @@ TileContentNode BinarySectorLoader::readTileContentNode(TReadBinaryFile& stream)
             continue;
         }
 
-        int something = 0;
-        // textstring do not has number attributes, so just skip it
-        if (instanceAttribute != ObjectInstanceAttributes::TEXTSTRING){
+        switch (instanceAttribute) {
+
+        // those attributes uses the offset from the object to get the value
+        case ObjectInstanceAttributes::CHESTQUESTNUMBER:
+        case ObjectInstanceAttributes::DOORQUESTNUMBER:
+        case ObjectInstanceAttributes::DOORQUESTVALUE:
+        {
+            int something = 0;
+            int objectOffset = object.getInstanceAttributeOffset(instanceAttribute);
+            if (objectOffset < ATTRIBUTES_COUNT) {
+                something = attributesValue[objectOffset];
+            }else{
+                logger.warningf("instance attribute offset {} of {} for typeID {} exceeds pre-read attributes count {} at filePos: {} for file {}",
+                    objectOffset,
+                    ObjectInstanceAttributeToString(instanceAttribute),
+                    content.typeID,
+                    ATTRIBUTES_COUNT,
+                    stream.getPositionString(),
+                    stream.fileNamePath);
+            }
+            content.attributes.push_back({ instanceAttribute, something });
+            break;
+        }
+
+        // those attributes uses the offset from the current read position to get the value
+        case ObjectInstanceAttributes::AMOUNT:
+        case ObjectInstanceAttributes::KEYNUMBER:
+        case ObjectInstanceAttributes::KEYHOLENUMBER:
+        case ObjectInstanceAttributes::DOORLEVEL:
+        case ObjectInstanceAttributes::CHARGES:
+        case ObjectInstanceAttributes::EDITOR:
+        case ObjectInstanceAttributes::CONTAINERLIQUIDTYPE:
+        case ObjectInstanceAttributes::POOLLIQUIDTYPE:
+        case ObjectInstanceAttributes::ABSTELEPORTDESTINATION:
+        case ObjectInstanceAttributes::RESPONSIBLE:
+        case ObjectInstanceAttributes::REMAININGEXPIRETIME:
+        case ObjectInstanceAttributes::SAVEDEXPIRETIME:
+        case ObjectInstanceAttributes::REMAININGUSES:
+        {
+            int something = 0;
             if (offset < ATTRIBUTES_COUNT) {
                 something = attributesValue[offset++];
             }
@@ -138,55 +175,26 @@ TileContentNode BinarySectorLoader::readTileContentNode(TReadBinaryFile& stream)
                     stream.getPositionString(),
                     stream.fileNamePath);
             }
-        }
 
-        switch (instanceAttribute) {
+            if (object.hasFlag(CUMULATIVE) && something <= 0){
+                something = 1; //this is the amount attribute for cumulative objects, it should be at least 1
+            }
 
-        case ObjectInstanceAttributes::CHESTQUESTNUMBER:
-        {
-            content.attributes.push_back({ instanceAttribute, something });
-            break;
-        }
+            if (object.hasFlag(RUNE) && instanceAttribute == ObjectInstanceAttributes::CHARGES && something <= 0) {
+                something = 1; //this is the charges attribute for runes, it should be at least 1
+            }
 
-        case ObjectInstanceAttributes::AMOUNT:
-        {
-            content.attributes.push_back({ instanceAttribute, something });
-            break;
-        }
+            if (object.hasFlag(LIQUIDPOOL) && instanceAttribute == ObjectInstanceAttributes::POOLLIQUIDTYPE && something <= 0) {
+                something = 1; //this is the liquid type for liquid pools, the default value is 1 (water)
+            }
 
-        case ObjectInstanceAttributes::KEYNUMBER:
-        {
-            content.attributes.push_back({ instanceAttribute, something });
-            break;
-        }
+            if (object.hasFlag(WEAROUT) && instanceAttribute == ObjectInstanceAttributes::REMAININGUSES && something <= 0) {
+                something = object.getTypeAttribute(TOTALUSES); // the default value is the total uses
+            }
 
-        case ObjectInstanceAttributes::KEYHOLENUMBER:
-        {
-            content.attributes.push_back({ instanceAttribute, something });
-            break;
-        }
-
-        case ObjectInstanceAttributes::DOORLEVEL:
-        {
-            content.attributes.push_back({ instanceAttribute, something });
-            break;
-        }
-
-        case ObjectInstanceAttributes::DOORQUESTNUMBER:
-        {
-            content.attributes.push_back({ instanceAttribute, something });
-            break;
-        }
-
-        case ObjectInstanceAttributes::DOORQUESTVALUE:
-        {
-            content.attributes.push_back({ instanceAttribute, something });
-            break;
-        }
-
-        case ObjectInstanceAttributes::CHARGES:
-        {
-            content.attributes.push_back({ instanceAttribute, something });
+            if (something != 0) {
+                content.attributes.push_back({ instanceAttribute, something });
+            }            
             break;
         }
 
@@ -194,54 +202,6 @@ TileContentNode BinarySectorLoader::readTileContentNode(TReadBinaryFile& stream)
         {
             std::string text = stream.readCString();
             content.attributes.push_back({ instanceAttribute, 0, text });
-            break;
-        }
-
-        case ObjectInstanceAttributes::EDITOR:
-        {
-            content.attributes.push_back({ instanceAttribute, something });
-            break;
-        }
-
-        case ObjectInstanceAttributes::CONTAINERLIQUIDTYPE:
-        {
-            content.attributes.push_back({ instanceAttribute, something });
-            break;
-        }
-
-        case ObjectInstanceAttributes::POOLLIQUIDTYPE:
-        {
-            content.attributes.push_back({ instanceAttribute, something });
-            break;
-        }
-
-        case ObjectInstanceAttributes::ABSTELEPORTDESTINATION:
-        {
-            content.attributes.push_back({ instanceAttribute, something });
-            break;
-        }
-
-        case ObjectInstanceAttributes::RESPONSIBLE:
-        {
-            content.attributes.push_back({ instanceAttribute, something });
-            break;
-        }
-
-        case ObjectInstanceAttributes::REMAININGEXPIRETIME:
-        {
-            content.attributes.push_back({ instanceAttribute, something });
-            break;
-        }
-
-        case ObjectInstanceAttributes::SAVEDEXPIRETIME:
-        {
-            content.attributes.push_back({ instanceAttribute, something });
-            break;
-        }
-
-        case ObjectInstanceAttributes::REMAININGUSES:
-        {
-            content.attributes.push_back({ instanceAttribute, something });
             break;
         }
 
