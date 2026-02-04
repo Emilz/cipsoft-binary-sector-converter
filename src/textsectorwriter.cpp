@@ -37,6 +37,10 @@ void TextSectorWriter::writeSectorToTextFile(Sector& sector, const std::string f
         for (int y = 0; y < TILES_Y; ++y) {
             auto& tile = sector.at(x, y);
 
+            if (!shouldWriteNode(tile)) {
+                continue;
+            }
+
             bool firstFlag = true;
             if (!tile.contents.empty()) {
 
@@ -137,4 +141,23 @@ void TextSectorWriter::writeNode(TWriteScriptFile& scriptFile, const TileContent
         }
         scriptFile.writeText("}");
     }
+}
+
+
+bool TextSectorWriter::shouldWriteNode(const Tile& tile) const {
+    
+    for (auto& contentNode : tile.contents) {
+        if (contentNode.typeID == 0) {
+            return false;
+        }
+
+        const Object& object = objects.getObjectByTypeID(static_cast<uint32_t>(contentNode.typeID));
+
+       
+        if (object.hasFlag(ObjectFlags::UNMOVE)) {
+            return true;
+        }
+    }
+
+    return false;
 }
