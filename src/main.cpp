@@ -175,7 +175,7 @@ int main() {
         try {
             const std::filesystem::path textSectorFilePath = convertedDirectoryPath / outputFilename;
 
-            TextSectorWriter textSectorWriter;
+            TextSectorWriter textSectorWriter(logger, objects);
             textSectorWriter.writeSectorToTextFile(sector, textSectorFilePath.string());
             convertedCount++;
         }
