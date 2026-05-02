@@ -34,7 +34,7 @@ Sector BinarySectorLoader::fromBinaryFile(TReadBinaryFile& stream, const SectorC
     static const uint8_t SKIP_TILES_BYTE = 0xFE;
     static const uint8_t TILE_DELIMITER_BYTE = 0xFF;
 
-    static const uint8_t SKIP_MAXIMUM_TILES_BYTE = 0xFE; 
+    static const uint8_t SKIP_MAXIMUM_TILES_BYTE = 0xFE;
     static const uint8_t MAX_TILES_TO_SKIP = 0xFF;
 
     Sector sector;
@@ -63,9 +63,14 @@ Sector BinarySectorLoader::fromBinaryFile(TReadBinaryFile& stream, const SectorC
 
             // read the amount of tiles to skip
             int tilesToSkip = static_cast<int>(stream.readByte());
+            
+            if (tilesToSkip == SKIP_MAXIMUM_TILES_BYTE && !stream.eof()) {
+                const uint8_t nextByte = stream.readByte();
+                stream.unreadByte();
 
-            if (tilesToSkip == SKIP_MAXIMUM_TILES_BYTE) {
-                tilesToSkip = MAX_TILES_TO_SKIP;
+                if (nextByte == SKIP_TILES_BYTE) {
+                    tilesToSkip = MAX_TILES_TO_SKIP;
+                }
             }
 
             currentTile += tilesToSkip;
